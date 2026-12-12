@@ -1,0 +1,130 @@
+# Image Assets & Sources — HealthyLife AI
+
+All images in this directory are stored locally so they can be replaced anytime without modifying application code.
+Every file below was retrieved on **2026-12-01** from free-license photography sources.
+
+## Hero (`assets/images/hero/`)
+- `healthy_food_hero.jpg`
+  - Source: Unsplash
+  - URL: https://images.unsplash.com/photo-1762631383815-784c04533802
+  - License: Unsplash License
+
+## Food (`assets/images/food/`)
+- `oatmeal_berry.jpg`
+  - Source: Unsplash (Alex Bayev)
+  - URL: https://images.unsplash.com/photo-1497888329096-51c27beff665
+  - License: Unsplash License
+- `oatmeal_banana.jpg`
+  - Source: Unsplash
+  - URL: https://images.unsplash.com/photo-1643973315594-1c367425097b
+  - License: Unsplash License
+- `yogurt_fruit.jpg`
+  - Source: Unsplash
+  - URL: https://images.unsplash.com/photo-1650294411492-8343eaec1124
+  - License: Unsplash License
+- `nasi_ayam_sayur.jpg`
+  - Source: Unsplash (joe boshra)
+  - URL: https://images.unsplash.com/photo-1762631383520-df106b252f6a
+  - License: Unsplash License
+- `bowl_sayur_ayam.jpg`
+  - Source: Unsplash (joe boshra)
+  - URL: https://images.unsplash.com/photo-1762631383378-115f2d4cbe07
+  - License: Unsplash License
+- `egg_toast.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:-2019-12-06_Boiled_egg_with_toasted_soliders,_Trimingham.JPG
+  - License: CC BY-SA 4.0
+- `avocado_toast.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Avocado_toast_at_the_girl_%26_the_fig_-_Sarah_Stierch.jpg
+  - License: CC BY 4.0
+- `smoothie_berry.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Green_smoothie_bowl_with_berries_and_seeds.jpg
+  - License: CC BY-SA 4.0
+- `omelet_spinach.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Egg_and_spinach_breakfast_omelet.jpg
+  - License: CC0
+- `pancake_oat.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Banana_Pancakes_Pk021.jpg
+  - License: CC BY-SA 4.0
+- `greek_yogurt_almond.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Boston_bibb_salad_with_honey_roasted_ham,_avocado,_cherry_tomato,_pickled_red_onion,_herbed_greek_yogurt,_fried_shallots,_pecorino_cheese_-_Cambridge,_MA.jpg
+  - License: CC0
+- `buah_almond.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Acai_bowl,_fresh_fruit_(42965870152).jpg
+  - License: CC BY 2.0
+- `apple_snack.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:2020-03-19_07_12_45_Red_delicious_apple_slices_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg
+  - License: CC BY-SA 4.0
+- `edamame.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Edamame_Sun_Drying,_August_2014.jpg
+  - License: CC BY-SA 4.0
+- `banana_smoothie.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Fresh_fruit_smoothie_being_poured_into_a_glass.jpg
+  - License: CC BY 2.0
+- `ikan_bakar.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Food_Sundanese_Restaurant,_Jakarta.jpg
+  - License: CC BY 2.0
+- `beef_rice.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:024_Gyudon_beef_bowl_%E7%89%9B%E4%B8%BC_in_Japan_-_food_in_Yoshinoya_restaurant_in_Osaka,_Japan.jpg
+  - License: CC BY 3.0
+- `sup_ayam_sayur.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Chicken_Vegetable_Soup_(8731954951).jpg
+  - License: CC BY-SA 2.0
+- `salad_sayur.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Caesar_Salad_%26_Grilled_Chicken_(30548011308).jpg
+  - License: CC BY 2.0
+- `pasta_ayam.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:2020-08-30_06_00_51_A_serving_of_Healthy_Choice_Cafe_Steamers_Grilled_Chicken_Marinara_with_Parmesan_(Grilled_Chicken_Breast_with_Penne_Pasta_%26_Broccoli)_in_the_Dulles_section_of_Sterling,_Loudoun_County,_Virginia.jpg
+  - License: CC BY-SA 4.0
+- `salmon_kentang.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Grilled_Salmon_(15950616571).jpg
+  - License: CC BY 2.0
+
+## Exercise (`assets/images/exercise/`)
+- `running.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:2024_New_York_City_Marathon_Elite_Men_Leaders.jpg
+  - License: CC BY-SA 4.0
+- `walking.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Exercise_Machines_(2103264189).jpg
+  - License: CC BY 2.0
+- `cardio.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Functional_Fitness_for_Senior_Leaders_(7032767).jpg
+  - License: Public domain
+- `yoga.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Uttitha_Trikonasana.jpg
+  - License: CC BY-SA 3.0
+- `strength_training.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Fitness_enthusiast_lifts_vibrant_dumbbell_during_home_workout.jpg
+  - License: CC BY 2.0
+- `stretching.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Person_sits_on_a_yoga_mat_in_a_room_and_looks_at_a_laptop_while_stretching_and_preparing_for_a_workout.jpg
+  - License: CC BY 2.0
+
+## Profile & UI (`assets/images/profile/`, `assets/images/ui/`)
+- `food_placeholder.jpg`
+  - Source: Wikimedia Commons
+  - URL: https://commons.wikimedia.org/wiki/File:Fresh_Green_Salad_(13328172145).jpg
+  - License: CC BY 2.0
+- `default_avatar.png` & `ai_assistant.png`
+  - Source: Generated minimal local PNG assets for HealthyLife AI (no external dependency).
