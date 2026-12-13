@@ -29,6 +29,7 @@ class _AppButtonState extends State<AppButton> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(AppTheme.radiusMd),
     );
@@ -57,7 +58,7 @@ class _AppButtonState extends State<AppButton> {
           onPressed: widget.onPressed,
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.primarySoft,
-            foregroundColor: AppColors.primaryDark,
+            foregroundColor: AppColors.primaryText,
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             shape: shape,
             elevation: 0,
@@ -74,7 +75,7 @@ class _AppButtonState extends State<AppButton> {
           onPressed: widget.onPressed,
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.textPrimary,
-            side: const BorderSide(color: AppColors.border),
+            side: BorderSide(color: AppColors.border),
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
             shape: shape,
             textStyle: const TextStyle(
@@ -131,6 +132,7 @@ class AppBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return Tooltip(
       message: 'Kembali',
       child: SizedBox(
@@ -138,7 +140,7 @@ class AppBackButton extends StatelessWidget {
         height: 44,
         child: IconButton(
           onPressed: onPressed ?? () => Navigator.maybePop(context),
-          icon: const Icon(
+          icon: Icon(
             Icons.arrow_back_rounded,
             size: 22,
             color: AppColors.textPrimary,

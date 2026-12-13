@@ -2,7 +2,6 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
-import 'app_text_styles.dart';
 
 export 'app_colors.dart';
 export 'app_text_styles.dart';
@@ -20,7 +19,8 @@ class AppTheme {
 
   static List<BoxShadow> get softShadow => [
         BoxShadow(
-          color: const Color(0xFF153F32).withValues(alpha: 0.045),
+          color: (AppColors.isDark ? Colors.black : const Color(0xFF153F32))
+              .withValues(alpha: AppColors.isDark ? 0.24 : 0.045),
           blurRadius: 24,
           spreadRadius: 0,
           offset: const Offset(0, 8),
@@ -29,7 +29,8 @@ class AppTheme {
 
   static List<BoxShadow> get glassShadow => [
         BoxShadow(
-          color: const Color(0xFF153F32).withValues(alpha: 0.065),
+          color: (AppColors.isDark ? Colors.black : const Color(0xFF153F32))
+              .withValues(alpha: AppColors.isDark ? 0.32 : 0.065),
           blurRadius: 30,
           spreadRadius: -2,
           offset: const Offset(0, 12),
@@ -38,7 +39,8 @@ class AppTheme {
 
   static List<BoxShadow> get floatingNavShadow => [
         BoxShadow(
-          color: const Color(0xFF153F32).withValues(alpha: 0.11),
+          color: (AppColors.isDark ? Colors.black : const Color(0xFF153F32))
+              .withValues(alpha: AppColors.isDark ? 0.42 : 0.11),
           blurRadius: 32,
           spreadRadius: -4,
           offset: const Offset(0, 14),
@@ -108,10 +110,11 @@ ThemeData buildAppTheme({bool isDarkMode = false}) {
     },
   );
 
-  final bgColor = isDarkMode ? const Color(0xFF0F1714) : AppColors.background;
-  final surfaceColor = isDarkMode ? const Color(0xFF16221D) : AppColors.surface;
-  final textColor = isDarkMode ? const Color(0xFFECFDF5) : AppColors.textPrimary;
-  final borderColor = isDarkMode ? const Color(0xFF23382F) : AppColors.border;
+  final bgColor = AppColors.backgroundFrom(isDarkMode);
+  final surfaceColor = AppColors.surfaceFrom(isDarkMode);
+  final textColor = AppColors.textPrimaryFrom(isDarkMode);
+  final secondaryTextColor = AppColors.textSecondaryFrom(isDarkMode);
+  final borderColor = AppColors.borderFrom(isDarkMode);
 
   final baseTheme = ThemeData(
     useMaterial3: true,
@@ -124,6 +127,7 @@ ThemeData buildAppTheme({bool isDarkMode = false}) {
       primary: AppColors.primary,
       secondary: AppColors.accentGold,
       surface: surfaceColor,
+      onSurface: textColor,
     ),
   );
 
@@ -135,6 +139,7 @@ ThemeData buildAppTheme({bool isDarkMode = false}) {
 
   return baseTheme.copyWith(
     textTheme: textTheme,
+    iconTheme: IconThemeData(color: textColor),
     appBarTheme: AppBarTheme(
       backgroundColor: Colors.transparent,
       foregroundColor: textColor,
@@ -142,7 +147,13 @@ ThemeData buildAppTheme({bool isDarkMode = false}) {
       elevation: 0,
       centerTitle: false,
       titleTextStyle: GoogleFonts.plusJakartaSans(
-        textStyle: AppTextStyles.h1.copyWith(color: textColor),
+        textStyle: TextStyle(
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+          color: textColor,
+          letterSpacing: -0.45,
+          height: 1.24,
+        ),
       ),
     ),
     cardTheme: CardThemeData(
@@ -153,15 +164,51 @@ ThemeData buildAppTheme({bool isDarkMode = false}) {
         side: BorderSide(color: borderColor),
       ),
     ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: surfaceColor,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: textColor,
+      ),
+      contentTextStyle: TextStyle(
+        fontSize: 13.5,
+        color: secondaryTextColor,
+        height: 1.5,
+      ),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: surfaceColor,
+      surfaceTintColor: Colors.transparent,
+    ),
     dividerTheme: DividerThemeData(
       color: borderColor,
       thickness: 1,
     ),
+    listTileTheme: ListTileThemeData(
+      iconColor: secondaryTextColor,
+      textColor: textColor,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: isDarkMode ? const Color(0xFF22352D) : const Color(0xFF1C2923),
+      contentTextStyle: const TextStyle(color: Colors.white),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: surfaceColor,
-      hintStyle: AppTextStyles.bodyMuted,
-      labelStyle: AppTextStyles.caption,
+      hintStyle: TextStyle(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w400,
+        color: secondaryTextColor,
+        height: 1.5,
+      ),
+      labelStyle: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        color: secondaryTextColor,
+        height: 1.4,
+      ),
       contentPadding: const EdgeInsets.symmetric(
         horizontal: 18,
         vertical: 15,

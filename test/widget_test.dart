@@ -236,4 +236,61 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Meal Plan'), findsWidgets);
   });
+
+  testWidgets('Dark mode and light mode toggle updates theme, colors, and persists',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+
+    final state = HealthState();
+    await state.load();
+    expect(state.isDarkMode, isFalse);
+
+    await tester.pumpWidget(MyApp(isLoggedIn: true, healthState: state));
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Verify starts in light mode
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.light,
+    );
+    expect(AppColors.background, const Color(0xFFF5F8F6));
+
+    // Navigate to Profile/Settings tab and enable Dark Mode
+    await tester.tap(find.text('Profil'));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final darkSwitch = find.widgetWithText(SwitchListTile, 'Mode Gelap (Dark Mode)');
+    await tester.ensureVisible(darkSwitch);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(darkSwitch);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(state.isDarkMode, isTrue);
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.dark,
+    );
+    expect(AppColors.background, const Color(0xFF0F1714));
+    expect(AppColors.surface, const Color(0xFF16221D));
+    expect(AppColors.textPrimary, const Color(0xFFECFDF5));
+
+    // Verify dark mode persists across app reload
+    final reloaded = HealthState();
+    await reloaded.load();
+    expect(reloaded.isDarkMode, isTrue);
+
+    // Toggle back to Light Mode
+    await tester.tap(darkSwitch);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(state.isDarkMode, isFalse);
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).themeMode,
+      ThemeMode.light,
+    );
+    expect(AppColors.background, const Color(0xFFF5F8F6));
+    expect(AppColors.surface, const Color(0xFFFFFFFF));
+  });
 }

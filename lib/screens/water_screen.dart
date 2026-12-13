@@ -43,7 +43,7 @@ class WaterScreen extends StatelessWidget {
                       size: 42,
                     ),
                     const SizedBox(height: 6),
-                    const Text('Target Harian', style: AppTextStyles.caption),
+                    Text('Target Harian', style: AppTextStyles.caption),
                     const SizedBox(height: 4),
                     Text(
                       '$target gelas (± ${(target * 0.25).toStringAsFixed(1)} liter)',
@@ -70,7 +70,7 @@ class WaterScreen extends StatelessWidget {
                       value: ratio,
                       height: 8,
                       color: AppColors.hydration,
-                      backgroundColor: Colors.white,
+                      backgroundColor: AppColors.surface,
                     ),
                     const SizedBox(height: 10),
                     Text(

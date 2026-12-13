@@ -11,10 +11,11 @@ class WellnessBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Stack(
       children: [
-        const Positioned.fill(
-          child: ColoredBox(color: AppColors.background),
+        Positioned.fill(
+          child: ColoredBox(color: AppColors.backgroundFrom(isDark)),
         ),
         Positioned(
           top: -110,
@@ -27,8 +28,9 @@ class WellnessBackground extends StatelessWidget {
                 shape: BoxShape.circle,
                 gradient: RadialGradient(
                   colors: [
-                    AppColors.primarySoft.withValues(alpha: 0.95),
-                    AppColors.primarySoft.withValues(alpha: 0.0),
+                    AppColors.primarySoftFrom(isDark)
+                        .withValues(alpha: isDark ? 0.55 : 0.95),
+                    AppColors.primarySoftFrom(isDark).withValues(alpha: 0.0),
                   ],
                 ),
               ),
@@ -115,6 +117,7 @@ class _GlassCardState extends State<GlassCard> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final bgColor = widget.tint ??
         (widget.dark ? AppColors.glassDark : AppColors.glassWhite);
     final border = widget.borderColor ??
@@ -241,7 +244,7 @@ class WellnessRing extends StatelessWidget {
   final double size;
   final double strokeWidth;
   final Color color;
-  final Color trackColor;
+  final Color? trackColor;
   final Widget child;
 
   const WellnessRing({
@@ -251,12 +254,14 @@ class WellnessRing extends StatelessWidget {
     this.size = 92,
     this.strokeWidth = 8,
     this.color = AppColors.primary,
-    this.trackColor = AppColors.primarySoft,
+    this.trackColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final clamped = progress.clamp(0.0, 1.0);
+    final resolvedTrack = trackColor ?? AppColors.primarySoft;
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: clamped),
       duration: AppMotion.duration(context, 700),
@@ -270,7 +275,7 @@ class WellnessRing extends StatelessWidget {
               progress: value,
               strokeWidth: strokeWidth,
               color: color,
-              trackColor: trackColor,
+              trackColor: resolvedTrack,
             ),
             child: Center(child: child),
           ),

@@ -34,13 +34,13 @@ class AchievementScreen extends StatelessWidget {
                 radius: AppTheme.radiusXl,
                 child: Column(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.local_fire_department_rounded,
                       size: 46,
                       color: AppColors.calorieDark,
                     ),
                     const SizedBox(height: 6),
-                    const Text('Konsistensi Sehat', style: AppTextStyles.h1),
+                    Text('Konsistensi Sehat', style: AppTextStyles.h1),
                     const SizedBox(height: 4),
                     Text(
                       'Target: ${state.healthGoalsSummary}',
@@ -48,10 +48,10 @@ class AchievementScreen extends StatelessWidget {
                       style: AppTextStyles.bodyMuted,
                     ),
                     const SizedBox(height: 8),
-                    const Text(
+                    Text(
                       'Terus jaga kebiasaan baikmu setiap hari!',
                       style: TextStyle(
-                        color: AppColors.primaryDark,
+                        color: AppColors.primaryText,
                         fontWeight: FontWeight.w700,
                         fontSize: 13,
                       ),

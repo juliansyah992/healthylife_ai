@@ -45,6 +45,7 @@ class MainShellState extends State<MainShell>
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final isDesktop = Responsive.isDesktop(context);
     final pages = [
       HomeScreen(onSwitchTab: setTab),

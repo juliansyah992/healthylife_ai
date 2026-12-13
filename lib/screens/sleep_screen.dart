@@ -66,7 +66,7 @@ class SleepScreen extends StatelessWidget {
                       size: 40,
                     ),
                     const SizedBox(height: 6),
-                    const Text('Jadwal Tidur', style: AppTextStyles.caption),
+                    Text('Jadwal Tidur', style: AppTextStyles.caption),
                     const SizedBox(height: 4),
                     Text(
                       'Durasi ${log.sleepHours.toStringAsFixed(1)} jam',
@@ -82,7 +82,7 @@ class SleepScreen extends StatelessWidget {
                             onTap: () => _chooseTime(context, state, true),
                             child: Column(
                               children: [
-                                const Text(
+                                Text(
                                   'Waktu Tidur',
                                   style: AppTextStyles.caption,
                                 ),
@@ -106,7 +106,7 @@ class SleepScreen extends StatelessWidget {
                             onTap: () => _chooseTime(context, state, false),
                             child: Column(
                               children: [
-                                const Text(
+                                Text(
                                   'Bangun',
                                   style: AppTextStyles.caption,
                                 ),
@@ -122,7 +122,7 @@ class SleepScreen extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    const Text(
+                    Text(
                       'Ketuk waktu untuk mengubah jadwal tidur',
                       style: AppTextStyles.label,
                     ),
@@ -131,7 +131,7 @@ class SleepScreen extends StatelessWidget {
               ),
               const SizedBox(height: 22),
               const SectionHeader(title: 'Tips Tidur Sehat'),
-              const InfoNote(
+              InfoNote(
                 backgroundColor: AppColors.sleepSoft,
                 iconColor: AppColors.sleep,
                 text: 'Usahakan jadwal tidur dan bangun konsisten setiap hari, '

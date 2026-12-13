@@ -22,6 +22,7 @@ class AppIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return Container(
       width: boxSize,
       height: boxSize,
@@ -32,7 +33,7 @@ class AppIcon extends StatelessWidget {
       child: Icon(
         icon,
         size: size,
-        color: color ?? AppColors.primary,
+        color: color ?? AppColors.primaryText,
       ),
     );
   }

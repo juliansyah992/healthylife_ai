@@ -67,7 +67,7 @@ class SettingsScreen extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Ubah Foto Profil', style: AppTextStyles.h2),
+                Text('Ubah Foto Profil', style: AppTextStyles.h2),
                 const SizedBox(height: 14),
                 Row(
                   children: [
@@ -104,7 +104,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ],
                 const SizedBox(height: 18),
-                const Text('Atau Pilih Avatar', style: AppTextStyles.caption),
+                Text('Atau Pilih Avatar', style: AppTextStyles.caption),
                 const SizedBox(height: 10),
                 ...presets.map((p) {
                   final selected =
@@ -216,8 +216,8 @@ class SettingsScreen extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text('Apa itu BMI?', style: AppTextStyles.h2),
-        content: const Text(
+        title: Text('Apa itu BMI?', style: AppTextStyles.h2),
+        content: Text(
           'Indeks Massa Tubuh (BMI) adalah panduan awal untuk memperkirakan '
           'keseimbangan berat badan terhadap tinggi badan.\n\n'
           '• < 18.5 : Berat kurang\n'
@@ -417,7 +417,7 @@ class SettingsScreen extends StatelessWidget {
                   Expanded(
                     child: Row(
                       children: [
-                        const Flexible(
+                        Flexible(
                           child: Text(
                             'Indeks Massa Tubuh (BMI)',
                             maxLines: 1,
@@ -475,14 +475,14 @@ class SettingsScreen extends StatelessWidget {
                           height: 8,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(8),
-                            gradient: const LinearGradient(
+                            gradient: LinearGradient(
                               colors: [
                                 AppColors.accentGold,
                                 AppColors.primary,
                                 AppColors.accentGoldDark,
                                 AppColors.error,
                               ],
-                              stops: [0.22, 0.55, 0.78, 1.0],
+                              stops: const [0.22, 0.55, 0.78, 1.0],
                             ),
                           ),
                         ),
@@ -522,7 +522,7 @@ class SettingsScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Kebutuhan Kalori', style: AppTextStyles.caption),
+                    Text('Kebutuhan Kalori', style: AppTextStyles.caption),
                     const SizedBox(height: 6),
                     Text(
                       AppDateUtils.formatNumber(state.dailyCalorieTarget),
@@ -531,7 +531,7 @@ class SettingsScreen extends StatelessWidget {
                         fontSize: 23,
                       ),
                     ),
-                    const Text('kkal / hari', style: AppTextStyles.label),
+                    Text('kkal / hari', style: AppTextStyles.label),
                   ],
                 ),
               ),
@@ -544,12 +544,12 @@ class SettingsScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text('Target Harian', style: AppTextStyles.caption),
+                    Text('Target Harian', style: AppTextStyles.caption),
                     const SizedBox(height: 6),
                     Text(
                       '${state.dailyWaterTarget} gls • ${state.dailyExerciseTarget} mnt',
                       style: AppTextStyles.title.copyWith(
-                        color: AppColors.primaryDark,
+                        color: AppColors.primaryText,
                         fontSize: 15,
                       ),
                     ),
@@ -580,15 +580,19 @@ class SettingsScreen extends StatelessWidget {
               SwitchListTile(
                 value: state.isDarkMode,
                 activeThumbColor: AppColors.primary,
-                secondary: const AppIcon(
-                  icon: Icons.dark_mode_rounded,
+                secondary: AppIcon(
+                  icon: state.isDarkMode
+                      ? Icons.dark_mode_rounded
+                      : Icons.light_mode_rounded,
                 ),
-                title: const Text(
+                title: Text(
                   'Mode Gelap (Dark Mode)',
                   style: AppTextStyles.title,
                 ),
-                subtitle: const Text(
-                  'Tampilan nyaman di mata',
+                subtitle: Text(
+                  state.isDarkMode
+                      ? 'Tema gelap aktif — nyaman di mata'
+                      : 'Tema terang aktif',
                   style: AppTextStyles.caption,
                 ),
                 onChanged: (v) => state.toggleDarkMode(v),
@@ -600,11 +604,11 @@ class SettingsScreen extends StatelessWidget {
                 secondary: const AppIcon(
                   icon: Icons.notifications_active_outlined,
                 ),
-                title: const Text(
+                title: Text(
                   'Notifikasi Aplikasi',
                   style: AppTextStyles.title,
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'Aktifkan pengingat harian',
                   style: AppTextStyles.caption,
                 ),
@@ -615,16 +619,16 @@ class SettingsScreen extends StatelessWidget {
               SwitchListTile(
                 value: state.waterReminder,
                 activeThumbColor: AppColors.primary,
-                secondary: const AppIcon(
+                secondary: AppIcon(
                   icon: Icons.water_drop_rounded,
                   color: AppColors.hydration,
                   backgroundColor: AppColors.hydrationSoft,
                 ),
-                title: const Text(
+                title: Text(
                   'Pengingat Minum Air',
                   style: AppTextStyles.title,
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'Pemberitahuan rutin setiap 2 jam',
                   style: AppTextStyles.caption,
                 ),
@@ -638,11 +642,11 @@ class SettingsScreen extends StatelessWidget {
                 secondary: const AppIcon(
                   icon: Icons.directions_run_rounded,
                 ),
-                title: const Text(
+                title: Text(
                   'Pengingat Olahraga',
                   style: AppTextStyles.title,
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'Setiap hari pukul 17.00',
                   style: AppTextStyles.caption,
                 ),
@@ -653,16 +657,16 @@ class SettingsScreen extends StatelessWidget {
               SwitchListTile(
                 value: state.sleepReminder,
                 activeThumbColor: AppColors.primary,
-                secondary: const AppIcon(
+                secondary: AppIcon(
                   icon: Icons.bedtime_rounded,
                   color: AppColors.sleep,
                   backgroundColor: AppColors.sleepSoft,
                 ),
-                title: const Text(
+                title: Text(
                   'Pengingat Tidur',
                   style: AppTextStyles.title,
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'Pengingat waktu istirahat',
                   style: AppTextStyles.caption,
                 ),
@@ -680,12 +684,12 @@ class SettingsScreen extends StatelessWidget {
           child: Column(
             children: [
               ListTile(
-                leading: const AppIcon(
+                leading: AppIcon(
                   icon: Icons.emoji_events_outlined,
                   color: AppColors.accentGoldDark,
                   backgroundColor: AppColors.accentGoldSoft,
                 ),
-                title: const Text('Pencapaian', style: AppTextStyles.title),
+                title: Text('Pencapaian', style: AppTextStyles.title),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => Navigator.push(
                   context,
@@ -695,11 +699,11 @@ class SettingsScreen extends StatelessWidget {
               const Divider(height: 1),
               ListTile(
                 leading: const AppIcon(icon: Icons.file_download_rounded),
-                title: const Text(
+                title: Text(
                   'Ekspor Data Kesehatan (JSON)',
                   style: AppTextStyles.title,
                 ),
-                subtitle: const Text(
+                subtitle: Text(
                   'Salin laporan riwayat harian',
                   style: AppTextStyles.caption,
                 ),
@@ -729,7 +733,7 @@ class SettingsScreen extends StatelessWidget {
               const Divider(height: 1),
               ListTile(
                 leading: const AppIcon(icon: Icons.trending_up_rounded),
-                title: const Text(
+                title: Text(
                   'Progress & Statistik',
                   style: AppTextStyles.title,
                 ),
@@ -742,7 +746,7 @@ class SettingsScreen extends StatelessWidget {
               const Divider(height: 1),
               ListTile(
                 leading: const AppIcon(icon: Icons.auto_awesome_outlined),
-                title: const Text('AI Assistant', style: AppTextStyles.title),
+                title: Text('AI Assistant', style: AppTextStyles.title),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () => Navigator.push(
                   context,
@@ -751,7 +755,7 @@ class SettingsScreen extends StatelessWidget {
               ),
               const Divider(height: 1),
               ListTile(
-                leading: const AppIcon(
+                leading: AppIcon(
                   icon: Icons.logout_rounded,
                   color: AppColors.error,
                   backgroundColor: AppColors.errorSoft,
@@ -808,12 +812,12 @@ class SettingsScreen extends StatelessWidget {
                   offsetY: 12,
                   child: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text('AKUN & TARGET', style: AppTextStyles.overline),
-                            SizedBox(height: 4),
+                            const SizedBox(height: 4),
                             Text('Profil', style: AppTextStyles.display),
                           ],
                         ),
@@ -829,7 +833,7 @@ class SettingsScreen extends StatelessWidget {
                         },
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.primarySoft,
-                          foregroundColor: AppColors.primaryDark,
+                          foregroundColor: AppColors.primaryText,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                           ),
@@ -1084,7 +1088,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      const Text(
+                                      Text(
                                         'Estimasi BMI',
                                         style: AppTextStyles.label,
                                       ),
@@ -1094,7 +1098,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                             ? _previewBmi.toStringAsFixed(1)
                                             : '-',
                                         style: AppTextStyles.h2.copyWith(
-                                          color: AppColors.primaryDark,
+                                          color: AppColors.primaryText,
                                         ),
                                       ),
                                     ],
@@ -1104,7 +1108,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.end,
                                     children: [
-                                      const Text(
+                                      Text(
                                         'Estimasi Kalori Harian',
                                         style: AppTextStyles.label,
                                       ),
@@ -1213,7 +1217,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                             ],
                           ),
                           const SizedBox(height: 18),
-                          const Text(
+                          Text(
                             'Target Kesehatan (pilih 1–2 tujuan)',
                             style: AppTextStyles.title,
                           ),

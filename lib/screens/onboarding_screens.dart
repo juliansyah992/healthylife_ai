@@ -237,9 +237,9 @@ class _GoalScreenState extends State<GoalScreen> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
             children: [
-              const Text('Apa tujuan utamamu?', style: AppTextStyles.h1),
+              Text('Apa tujuan utamamu?', style: AppTextStyles.h1),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Pilih 1 atau 2 tujuan. Meal Plan, jadwal, dan rekomendasi olahraga akan disesuaikan otomatis.',
                 style: AppTextStyles.bodyMuted,
               ),

@@ -280,12 +280,12 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Pilih Foto Makanan', style: AppTextStyles.h2),
+                Text('Pilih Foto Makanan', style: AppTextStyles.h2),
                 const SizedBox(height: 12),
                 ListTile(
                   leading: const AppIcon(icon: Icons.photo_camera_outlined),
-                  title: const Text('Ambil Foto', style: AppTextStyles.title),
-                  subtitle: const Text(
+                  title: Text('Ambil Foto', style: AppTextStyles.title),
+                  subtitle: Text(
                     'Gunakan kamera perangkat',
                     style: AppTextStyles.caption,
                   ),
@@ -296,11 +296,11 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                 ),
                 ListTile(
                   leading: const AppIcon(icon: Icons.photo_library_outlined),
-                  title: const Text(
+                  title: Text(
                     'Pilih dari Galeri',
                     style: AppTextStyles.title,
                   ),
-                  subtitle: const Text(
+                  subtitle: Text(
                     'Pilih foto makanan dari galeri',
                     style: AppTextStyles.caption,
                   ),
@@ -370,7 +370,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    const Text('Foto Makanan', style: AppTextStyles.caption),
+                    Text('Foto Makanan', style: AppTextStyles.caption),
                     const SizedBox(height: 6),
                     AnimatedSwitcher(
                       duration: AppMotion.duration(context, 200),
@@ -456,20 +456,20 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                                   borderRadius: BorderRadius.circular(18),
                                   border: Border.all(color: AppColors.border),
                                 ),
-                                child: const Column(
+                                child: Column(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
                                     Icon(
                                       Icons.add_a_photo_outlined,
                                       size: 28,
-                                      color: AppColors.primary,
+                                      color: AppColors.primaryText,
                                     ),
-                                    SizedBox(height: 6),
+                                    const SizedBox(height: 6),
                                     Text(
                                       'Tambah Foto',
                                       style: AppTextStyles.title,
                                     ),
-                                    SizedBox(height: 2),
+                                    const SizedBox(height: 2),
                                     Text(
                                       'Ambil dari kamera atau galeri',
                                       style: AppTextStyles.caption,
@@ -603,7 +603,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                       ),
                       child: Text(
                         '${meal.calories} kkal',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.accentGoldDark,
                           fontWeight: FontWeight.w800,
                           fontSize: 12.5,
@@ -754,7 +754,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                     fontSize: 17,
                   ),
                 ),
-                const Text('KALORI', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+                Text('KALORI', style: TextStyle(fontSize: 8.5, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
               ],
             ),
           ),
@@ -817,7 +817,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                   offsetY: 12,
                   child: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -825,7 +825,7 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
                               'NUTRISI HARIAN',
                               style: AppTextStyles.overline,
                             ),
-                            SizedBox(height: 4),
+                            const SizedBox(height: 4),
                             Text('Meal Plan', style: AppTextStyles.display),
                           ],
                         ),
@@ -1445,7 +1445,7 @@ class _MacroPill extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w600,
           color: AppColors.textSecondary,

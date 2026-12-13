@@ -33,6 +33,7 @@ class _AppCardState extends State<AppCard> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final content = AnimatedContainer(
       duration: AppMotion.duration(context, 180),
       curve: Curves.easeOutCubic,
@@ -78,19 +79,21 @@ class AnimatedProgressBar extends StatelessWidget {
   final double value;
   final double height;
   final Color color;
-  final Color backgroundColor;
+  final Color? backgroundColor;
 
   const AnimatedProgressBar({
     super.key,
     required this.value,
     this.height = 8,
     this.color = AppColors.primary,
-    this.backgroundColor = AppColors.primarySoft,
+    this.backgroundColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final clamped = value.clamp(0.0, 1.0);
+    final resolvedBg = backgroundColor ?? AppColors.primarySoft;
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(begin: 0, end: clamped),
       duration: AppMotion.duration(context, 420),
@@ -101,7 +104,7 @@ class AnimatedProgressBar extends StatelessWidget {
           child: LinearProgressIndicator(
             value: animatedValue,
             minHeight: height,
-            backgroundColor: backgroundColor,
+            backgroundColor: resolvedBg,
             color: color,
           ),
         );
@@ -124,6 +127,7 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Row(
@@ -135,7 +139,7 @@ class SectionHeader extends StatelessWidget {
             TextButton(
               onPressed: onTap,
               style: TextButton.styleFrom(
-                foregroundColor: AppColors.primary,
+                foregroundColor: AppColors.primaryText,
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -176,7 +180,8 @@ class StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final resolvedColor = iconColor ?? AppColors.primary;
+    Theme.of(context);
+    final resolvedColor = iconColor ?? AppColors.primaryText;
     final resolvedBg = iconBg ?? AppColors.primarySoft;
 
     return AppCard(
@@ -235,6 +240,7 @@ class InfoNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
@@ -247,7 +253,7 @@ class InfoNote extends StatelessWidget {
         children: [
           Icon(
             Icons.info_outline_rounded,
-            color: iconColor ?? AppColors.primaryDark,
+            color: iconColor ?? AppColors.primaryText,
             size: 19,
           ),
           const SizedBox(width: 10),
@@ -284,6 +290,7 @@ class EmptyStateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return AppCard(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
       child: Column(
@@ -292,11 +299,11 @@ class EmptyStateView extends StatelessWidget {
           Container(
             width: 56,
             height: 56,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.primarySoft,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: AppColors.primary, size: 28),
+            child: Icon(icon, color: AppColors.primaryText, size: 28),
           ),
           const SizedBox(height: 14),
           Text(title, textAlign: TextAlign.center, style: AppTextStyles.title),

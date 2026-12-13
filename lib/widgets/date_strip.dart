@@ -18,6 +18,7 @@ class DateStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     final days = AppDateUtils.weekDaysFor(selectedDate);
     final today = AppDateUtils.today();
 
@@ -41,7 +42,7 @@ class DateStrip extends StatelessWidget {
                   TextButton(
                     onPressed: () => onDateSelected(today),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppColors.primary,
+                      foregroundColor: AppColors.primaryText,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 4,
@@ -189,6 +190,7 @@ class _WeekNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return Tooltip(
       message: tooltip,
       child: InkWell(

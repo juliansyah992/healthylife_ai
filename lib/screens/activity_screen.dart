@@ -95,14 +95,14 @@ class _ActivityScreenState extends State<ActivityScreen> {
               ),
               padding: Responsive.pagePadding(context),
               children: [
-                const MotionReveal(
+                MotionReveal(
                   delayMs: 0,
                   offsetY: 12,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('KEBUGARAN HARIAN', style: AppTextStyles.overline),
-                      SizedBox(height: 4),
+                      const SizedBox(height: 4),
                       Text('Olahraga', style: AppTextStyles.display),
                     ],
                   ),
@@ -143,7 +143,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                                             crossAxisAlignment:
                                                 CrossAxisAlignment.start,
                                             children: [
-                                              const Text(
+                                              Text(
                                                 'Langkah Hari Ini',
                                                 style: AppTextStyles.caption,
                                               ),
@@ -328,9 +328,9 @@ class _ActivityScreenState extends State<ActivityScreen> {
                           padding: const EdgeInsets.all(15),
                           child: Row(
                             children: [
-                              const AppIcon(
+                              AppIcon(
                                 icon: Icons.check_circle_rounded,
-                                color: AppColors.primary,
+                                color: AppColors.primaryText,
                                 backgroundColor: AppColors.primarySoft,
                               ),
                               const SizedBox(width: 12),
@@ -358,7 +358,7 @@ class _ActivityScreenState extends State<ActivityScreen> {
                                 ),
                                 child: Text(
                                   '${entry.caloriesBurned} kkal',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                     color: AppColors.accentGoldDark,

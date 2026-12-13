@@ -48,7 +48,7 @@ class WelcomeScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 32),
-                      const MotionReveal(
+                      MotionReveal(
                         delayMs: 80,
                         child: Column(
                           children: [
@@ -56,13 +56,13 @@ class WelcomeScreen extends StatelessWidget {
                               'WELCOME TO',
                               style: AppTextStyles.overline,
                             ),
-                            SizedBox(height: 8),
+                            const SizedBox(height: 8),
                             Text('VYRA', style: AppTextStyles.display),
                           ],
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const MotionReveal(
+                      MotionReveal(
                         delayMs: 140,
                         child: Text(
                           'Bangun keseimbangan nutrisi, hidrasi, olahraga, dan istirahat harian dalam satu ruang tenang yang personal.',
@@ -104,10 +104,10 @@ class WelcomeScreen extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                               ),
-                              child: const Text(
+                              child: Text(
                                 'Sudah punya akun? Sign In',
                                 style: TextStyle(
-                                  color: AppColors.primaryDark,
+                                  color: AppColors.primaryText,
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
@@ -312,7 +312,7 @@ class _LoginScreenState extends State<LoginScreen> {
           alignment: Alignment.centerRight,
           child: TextButton(
             onPressed: () => showMessage(context, 'Fitur lupa password segera hadir.'),
-            child: const Text('Lupa password?', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            child: Text('Lupa password?', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
           ),
         ),
         const SizedBox(height: 8),
@@ -328,9 +328,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 SmoothPageRoute(builder: (_) => const RegisterScreen()),
               );
             },
-            child: const Text(
+            child: Text(
               'Belum punya akun? Sign Up',
-              style: TextStyle(color: AppColors.primaryDark, fontWeight: FontWeight.w600),
+              style: TextStyle(color: AppColors.primaryText, fontWeight: FontWeight.w600),
             ),
           ),
         ),
@@ -379,7 +379,7 @@ class _SocialAuthSection extends StatelessWidget {
           icon: Icons.apple_rounded,
           label: 'Continue with Apple',
           onTap: () => _notAvailable(context),
-          color: Colors.black,
+          color: AppColors.textPrimary,
         ),
         const SizedBox(height: 10),
         _SocialButton(
@@ -425,7 +425,7 @@ class _SocialButton extends StatelessWidget {
             const SizedBox(width: 12),
             Text(
               label,
-              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.textPrimary),
+              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.textPrimary),
             ),
           ],
         ),

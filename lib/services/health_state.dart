@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import '../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pedometer/pedometer.dart';
@@ -54,6 +55,7 @@ class HealthState extends ChangeNotifier {
 
   void toggleDarkMode(bool value) {
     isDarkMode = value;
+    AppColors.isDark = value;
     notifyListeners();
     _save();
   }
@@ -325,6 +327,8 @@ class HealthState extends ChangeNotifier {
         exerciseReminder =
             data['exerciseReminder'] as bool? ?? exerciseReminder;
         sleepReminder = data['sleepReminder'] as bool? ?? sleepReminder;
+        isDarkMode = data['darkMode'] as bool? ?? isDarkMode;
+        AppColors.isDark = isDarkMode;
 
         bedtimeHour = (data['bedtimeHour'] as num?)?.toInt() ?? bedtimeHour;
         bedtimeMinute =

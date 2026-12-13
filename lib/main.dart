@@ -29,15 +29,24 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return HealthScope(
       state: healthState,
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'VYRA',
-        theme: buildAppTheme(isDarkMode: healthState.isDarkMode),
-        scrollBehavior: const WellnessScrollBehavior(),
-        initialRoute: isLoggedIn ? '/home' : '/auth',
-        routes: {
-          '/auth': (context) => const WelcomeScreen(),
-          '/home': (context) => const MainShell(),
+      child: ListenableBuilder(
+        listenable: healthState,
+        builder: (context, _) {
+          AppColors.isDark = healthState.isDarkMode;
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            title: 'VYRA',
+            theme: buildAppTheme(isDarkMode: false),
+            darkTheme: buildAppTheme(isDarkMode: true),
+            themeMode:
+                healthState.isDarkMode ? ThemeMode.dark : ThemeMode.light,
+            scrollBehavior: const WellnessScrollBehavior(),
+            initialRoute: isLoggedIn ? '/home' : '/auth',
+            routes: {
+              '/auth': (context) => const WelcomeScreen(),
+              '/home': (context) => const MainShell(),
+            },
+          );
         },
       ),
     );

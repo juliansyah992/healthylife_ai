@@ -26,6 +26,7 @@ class AppBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return SafeArea(
       top: false,
       child: Padding(
@@ -106,6 +107,7 @@ class _FloatingNavItemState extends State<_FloatingNavItem> {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return Listener(
       onPointerDown: (_) => setState(() => _pressed = true),
       onPointerUp: (_) => setState(() => _pressed = false),
@@ -211,7 +213,7 @@ class AppDesktopNavigation extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -226,8 +228,8 @@ class AppDesktopNavigation extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 28),
-              const Padding(
-                padding: EdgeInsets.only(left: 10, bottom: 8),
+              Padding(
+                padding: const EdgeInsets.only(left: 10, bottom: 8),
                 child: Text('MENU UTAMA', style: AppTextStyles.label),
               ),
               ...List.generate(kNavItems.length, (i) {
@@ -296,13 +298,13 @@ class AppDesktopNavigation extends StatelessWidget {
                       size: 46,
                       strokeWidth: 5,
                       color: AppColors.primary,
-                      trackColor: Colors.white,
+                      trackColor: AppColors.surface,
                       child: Text(
                         '$pct%',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.primaryDark,
+                          color: AppColors.primaryText,
                         ),
                       ),
                     ),

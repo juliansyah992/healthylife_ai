@@ -48,7 +48,7 @@ class ProgressScreen extends StatelessWidget {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text(
+                                  Text(
                                     'Berat Badan Saat Ini',
                                     style: AppTextStyles.caption,
                                   ),
@@ -70,17 +70,17 @@ class ProgressScreen extends StatelessWidget {
                                 ),
                                 child: Text(
                                   'Target ${state.targetWeight.toStringAsFixed(1)} kg',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
-                                    color: AppColors.primaryDark,
+                                    color: AppColors.primaryText,
                                   ),
                                 ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 18),
-                          const Text(
+                          Text(
                             'Asupan Makronutrisi Hari Ini',
                             style: AppTextStyles.label,
                           ),
@@ -96,8 +96,8 @@ class ProgressScreen extends StatelessWidget {
                                   ),
                                   child: Column(
                                     children: [
-                                      Text('${macros.protein}g', style: AppTextStyles.h2.copyWith(color: AppColors.primary)),
-                                      const Text('Protein', style: AppTextStyles.caption),
+                                      Text('${macros.protein}g', style: AppTextStyles.h2.copyWith(color: AppColors.primaryText)),
+                                      Text('Protein', style: AppTextStyles.caption),
                                     ],
                                   ),
                                 ),
@@ -113,7 +113,7 @@ class ProgressScreen extends StatelessWidget {
                                   child: Column(
                                     children: [
                                       Text('${macros.carbs}g', style: AppTextStyles.h2.copyWith(color: AppColors.accentGoldDark)),
-                                      const Text('Karbo', style: AppTextStyles.caption),
+                                      Text('Karbo', style: AppTextStyles.caption),
                                     ],
                                   ),
                                 ),
@@ -129,7 +129,7 @@ class ProgressScreen extends StatelessWidget {
                                   child: Column(
                                     children: [
                                       Text('${macros.fat}g', style: AppTextStyles.h2.copyWith(color: AppColors.hydration)),
-                                      const Text('Lemak', style: AppTextStyles.caption),
+                                      Text('Lemak', style: AppTextStyles.caption),
                                     ],
                                   ),
                                 ),
@@ -137,7 +137,7 @@ class ProgressScreen extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 18),
-                          const Text(
+                          Text(
                             'Tren Kepatuhan 7 Hari Terakhir',
                             style: AppTextStyles.label,
                           ),
@@ -255,14 +255,14 @@ class ProgressScreen extends StatelessWidget {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text(
+                              Text(
                                 'Pencapaian Harian',
                                 style: AppTextStyles.title,
                               ),
                               Text(
                                 '$progressPct%',
                                 style: AppTextStyles.title.copyWith(
-                                  color: AppColors.primaryDark,
+                                  color: AppColors.primaryText,
                                 ),
                               ),
                             ],

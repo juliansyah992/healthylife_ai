@@ -123,11 +123,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                         contentPadding: EdgeInsets.zero,
                         value: reminderEnabled,
                         activeThumbColor: AppColors.primary,
-                        title: const Text(
+                        title: Text(
                           'Pengingat Aktivitas',
                           style: AppTextStyles.title,
                         ),
-                        subtitle: const Text(
+                        subtitle: Text(
                           'Tandai jadwal dengan pengingat waktu',
                           style: AppTextStyles.caption,
                         ),
@@ -549,14 +549,14 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               ),
               padding: Responsive.pagePadding(context),
               children: [
-                const MotionReveal(
+                MotionReveal(
                   delayMs: 0,
                   offsetY: 12,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text('RUTINITAS HARIAN', style: AppTextStyles.overline),
-                      SizedBox(height: 4),
+                      const SizedBox(height: 4),
                       Text('Jadwal Harian', style: AppTextStyles.display),
                     ],
                   ),
@@ -816,7 +816,7 @@ class _TimelineActivityRow extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                     style: AppTextStyles.label.copyWith(
                                       fontSize: 10.5,
-                                      color: AppColors.primaryDark,
+                                      color: AppColors.primaryText,
                                     ),
                                   ),
                                 ),
@@ -826,7 +826,7 @@ class _TimelineActivityRow extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const Icon(
+                    Icon(
                       Icons.chevron_right_rounded,
                       size: 18,
                       color: AppColors.textMuted,

@@ -33,43 +33,44 @@ enum HealthGoal {
 }
 
 enum MealCategory {
-  breakfast(
-    'Sarapan',
-    Icons.free_breakfast_rounded,
-    AppColors.calorieSoft,
-    AppColors.calorieDark,
-  ),
-  morningSnack(
-    'Camilan Pagi',
-    Icons.bakery_dining_rounded,
-    AppColors.accentSoft,
-    AppColors.accentDark,
-  ),
-  lunch(
-    'Makan Siang',
-    Icons.lunch_dining_rounded,
-    AppColors.primarySoft,
-    AppColors.primaryDark,
-  ),
-  afternoonSnack(
-    'Camilan Sore',
-    Icons.apple_rounded,
-    AppColors.calorieSoft,
-    AppColors.calorieDark,
-  ),
-  dinner(
-    'Makan Malam',
-    Icons.soup_kitchen_rounded,
-    AppColors.sleepSoft,
-    AppColors.sleep,
-  );
+  breakfast('Sarapan', Icons.free_breakfast_rounded),
+  morningSnack('Camilan Pagi', Icons.bakery_dining_rounded),
+  lunch('Makan Siang', Icons.lunch_dining_rounded),
+  afternoonSnack('Camilan Sore', Icons.apple_rounded),
+  dinner('Makan Malam', Icons.soup_kitchen_rounded);
 
   final String label;
   final IconData icon;
-  final Color bgColor;
-  final Color iconColor;
 
-  const MealCategory(this.label, this.icon, this.bgColor, this.iconColor);
+  const MealCategory(this.label, this.icon);
+
+  Color get bgColor {
+    switch (this) {
+      case MealCategory.breakfast:
+      case MealCategory.afternoonSnack:
+        return AppColors.calorieSoft;
+      case MealCategory.morningSnack:
+        return AppColors.accentSoft;
+      case MealCategory.lunch:
+        return AppColors.primarySoft;
+      case MealCategory.dinner:
+        return AppColors.sleepSoft;
+    }
+  }
+
+  Color get iconColor {
+    switch (this) {
+      case MealCategory.breakfast:
+      case MealCategory.afternoonSnack:
+        return AppColors.calorieDark;
+      case MealCategory.morningSnack:
+        return AppColors.accent;
+      case MealCategory.lunch:
+        return AppColors.primaryText;
+      case MealCategory.dinner:
+        return AppColors.sleep;
+    }
+  }
 
   bool get isSnack =>
       this == MealCategory.morningSnack || this == MealCategory.afternoonSnack;

@@ -63,7 +63,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const Text('Catat Progres Cepat', style: AppTextStyles.h2),
+                Text('Catat Progres Cepat', style: AppTextStyles.h2),
                 const SizedBox(height: 14),
                 AppCard(
                   margin: const EdgeInsets.only(bottom: 10),
@@ -74,21 +74,21 @@ class HomeScreen extends StatelessWidget {
                     Navigator.pop(ctx);
                     showMessage(context, 'Ditambahkan +1 gelas air minum.');
                   },
-                  child: const Row(
+                  child: Row(
                     children: [
                       AppIcon(
                         icon: Icons.water_drop_outlined,
                         color: AppColors.hydration,
                         backgroundColor: AppColors.hydrationSoft,
                       ),
-                      SizedBox(width: 12),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           'Tambah +1 Gelas Air',
                           style: AppTextStyles.title,
                         ),
                       ),
-                      Icon(Icons.add_rounded, color: AppColors.primary),
+                      const Icon(Icons.add_rounded, color: AppColors.primary),
                     ],
                   ),
                 ),
@@ -101,17 +101,17 @@ class HomeScreen extends StatelessWidget {
                     Navigator.pop(ctx);
                     showMessage(context, 'Ditambahkan +500 langkah.');
                   },
-                  child: const Row(
+                  child: Row(
                     children: [
-                      AppIcon(icon: Icons.directions_walk_rounded),
-                      SizedBox(width: 12),
+                      const AppIcon(icon: Icons.directions_walk_rounded),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           'Tambah +500 Langkah',
                           style: AppTextStyles.title,
                         ),
                       ),
-                      Icon(Icons.add_rounded, color: AppColors.primary),
+                      const Icon(Icons.add_rounded, color: AppColors.primary),
                     ],
                   ),
                 ),
@@ -123,14 +123,14 @@ class HomeScreen extends StatelessWidget {
                     Navigator.pop(ctx);
                     _goTab(1);
                   },
-                  child: const Row(
+                  child: Row(
                     children: [
                       AppIcon(
                         icon: Icons.restaurant_outlined,
                         color: AppColors.accentGoldDark,
                         backgroundColor: AppColors.accentGoldSoft,
                       ),
-                      SizedBox(width: 12),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           'Catat / Pilih Makanan',
@@ -151,10 +151,10 @@ class HomeScreen extends StatelessWidget {
                     Navigator.pop(ctx);
                     _goTab(3);
                   },
-                  child: const Row(
+                  child: Row(
                     children: [
-                      AppIcon(icon: Icons.fitness_center_rounded),
-                      SizedBox(width: 12),
+                      const AppIcon(icon: Icons.fitness_center_rounded),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           'Mulai Latihan Olahraga',
@@ -433,7 +433,7 @@ class HomeScreen extends StatelessWidget {
                               child: _QuickActionOrb(
                                 icon: Icons.directions_run_rounded,
                                 label: 'Olahraga',
-                                accent: AppColors.primaryDark,
+                                accent: AppColors.primaryText,
                                 bg: AppColors.primarySoft,
                                 onTap: () => _goTab(3),
                               ),
@@ -646,7 +646,7 @@ class HomeScreen extends StatelessWidget {
                                       Expanded(
                                         child: _InsightGlassTile(
                                           icon: Icons.emoji_events_outlined,
-                                          iconColor: AppColors.primaryDark,
+                                          iconColor: AppColors.primaryText,
                                           title: 'Pencapaian & Badge',
                                           subtitle:
                                               'Lacak konsistensi kebiasaan sehat',
@@ -695,7 +695,7 @@ class HomeScreen extends StatelessWidget {
                                     const SizedBox(height: 10),
                                     _InsightGlassTile(
                                       icon: Icons.emoji_events_outlined,
-                                      iconColor: AppColors.primaryDark,
+                                      iconColor: AppColors.primaryText,
                                       title: 'Pencapaian & Badge',
                                       subtitle:
                                           'Lacak konsistensi kebiasaan sehat',
@@ -1340,7 +1340,7 @@ class _InsightGlassTile extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(
+          Icon(
             Icons.arrow_forward_ios_rounded,
             size: 14,
             color: AppColors.textMuted,

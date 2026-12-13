@@ -30,6 +30,7 @@ class AuthScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    Theme.of(context);
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
@@ -49,7 +50,7 @@ class AuthScaffold extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'HEALTHYLIFE AI',
                           style: AppTextStyles.overline,
                         ),
@@ -163,10 +164,10 @@ class FoodTile extends StatelessWidget {
                         ),
                         child: Text(
                           title.toUpperCase(),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.primaryDark,
+                            color: AppColors.primaryText,
                             letterSpacing: 0.4,
                           ),
                         ),
@@ -403,7 +404,7 @@ class BadgeTile extends StatelessWidget {
           Text(
             subtitle,
             style: AppTextStyles.caption.copyWith(
-              color: unlocked ? AppColors.primaryDark : AppColors.textSecondary,
+              color: unlocked ? AppColors.primaryText : AppColors.textSecondary,
               fontWeight: FontWeight.w600,
             ),
           ),
