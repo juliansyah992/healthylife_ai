@@ -160,7 +160,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       showMessage(context, 'Password tidak cocok.');
       return;
     }
-    AuthService.registerUser(_email.text, _password.text).then((_) {
+    AuthService.registerUser(_email.text, _password.text, _name.text).then((_) {
       if (!mounted) return;
       HealthScope.of(context).updateProfile(name: _name.text, email: _email.text);
       Navigator.pushReplacement(
@@ -269,12 +269,22 @@ class _LoginScreenState extends State<LoginScreen> {
     AuthService.loginUser(_email.text, _password.text).then((ok) {
       if (!mounted) return;
       if (ok) {
-        HealthScope.of(context).updateProfile(email: _email.text);
-        Navigator.pushAndRemoveUntil(
-          context,
-          SmoothPageRoute(builder: (_) => const MainShell()),
-          (_) => false,
-        );
+        AuthService.getUserProfile().then((profile) {
+          if (!mounted) return;
+          if (profile != null) {
+            HealthScope.of(context).updateProfile(
+              name: profile['name'] as String? ?? 'User',
+              email: profile['email'] as String? ?? _email.text,
+            );
+          } else {
+            HealthScope.of(context).updateProfile(email: _email.text);
+          }
+          Navigator.pushAndRemoveUntil(
+            context,
+            SmoothPageRoute(builder: (_) => const MainShell()),
+            (_) => false,
+          );
+        });
       } else {
         showMessage(context, 'Email atau password salah.');
       }
@@ -339,11 +349,50 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-class _SocialAuthSection extends StatelessWidget {
+class _SocialAuthSection extends StatefulWidget {
   const _SocialAuthSection();
 
-  void _notAvailable(BuildContext context) {
-    showMessage(context, 'Fitur login akan segera tersedia');
+  @override
+  State<_SocialAuthSection> createState() => _SocialAuthSectionState();
+}
+
+class _SocialAuthSectionState extends State<_SocialAuthSection> {
+  bool _isLoading = false;
+
+  void _handleSocialSignIn(Future<bool> Function() signInFunc) async {
+    setState(() => _isLoading = true);
+    try {
+      final success = await signInFunc();
+      if (!mounted) return;
+      
+      if (success) {
+        final profile = await AuthService.getUserProfile();
+        if (!mounted) return;
+        
+        if (profile != null) {
+          HealthScope.of(context).updateProfile(
+            name: profile['name'] as String? ?? 'User',
+            email: profile['email'] as String? ?? '',
+          );
+        }
+        
+        Navigator.pushAndRemoveUntil(
+          context,
+          SmoothPageRoute(builder: (_) => const MainShell()),
+          (_) => false,
+        );
+      } else {
+        showMessage(context, 'Gagal login. Silakan coba lagi.');
+      }
+    } catch (e) {
+      if (mounted) {
+        showMessage(context, 'Error: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
@@ -364,70 +413,87 @@ class _SocialAuthSection extends StatelessWidget {
         _SocialButton(
           icon: Icons.g_mobiledata_rounded,
           label: 'Continue with Google',
-          onTap: () => _notAvailable(context),
+          onTap: _isLoading ? null : () => _handleSocialSignIn(AuthService.signInWithGoogle),
           color: Colors.red.shade700,
+          isLoading: _isLoading,
         ),
         const SizedBox(height: 10),
         _SocialButton(
           icon: Icons.facebook_rounded,
           label: 'Continue with Facebook',
-          onTap: () => _notAvailable(context),
+          onTap: _isLoading ? null : () => _handleSocialSignIn(AuthService.signInWithFacebook),
           color: Colors.blue.shade800,
+          isLoading: _isLoading,
         ),
         const SizedBox(height: 10),
         _SocialButton(
           icon: Icons.apple_rounded,
           label: 'Continue with Apple',
-          onTap: () => _notAvailable(context),
+          onTap: _isLoading ? null : () => _handleSocialSignIn(AuthService.signInWithApple),
           color: AppColors.textPrimary,
+          isLoading: _isLoading,
         ),
         const SizedBox(height: 10),
         _SocialButton(
           icon: Icons.phone_android_rounded,
           label: 'Continue with Phone',
-          onTap: () => _notAvailable(context),
+          onTap: _isLoading ? null : () => showMessage(context, 'Fitur OTP segera hadir'),
           color: AppColors.primary,
+          isLoading: _isLoading,
         ),
       ],
     );
   }
 }
 
+
 class _SocialButton extends StatelessWidget {
   final IconData icon;
   final String label;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final Color color;
+  final bool isLoading;
 
   const _SocialButton({
     required this.icon,
     required this.label,
-    required this.onTap,
+    this.onTap,
     required this.color,
+    this.isLoading = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: onTap,
+      onTap: isLoading ? null : onTap,
       borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
-        decoration: BoxDecoration(
-          border: Border.all(color: AppColors.border),
-          borderRadius: BorderRadius.circular(14),
-          color: AppColors.surface,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 24),
-            const SizedBox(width: 12),
-            Text(
-              label,
-              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.textPrimary),
-            ),
-          ],
+      child: Opacity(
+        opacity: isLoading ? 0.6 : 1.0,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.border),
+            borderRadius: BorderRadius.circular(14),
+            color: AppColors.surface,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (isLoading)
+                const SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                Icon(icon, color: color, size: 24),
+              const SizedBox(width: 12),
+              Text(
+                label,
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.textPrimary),
+              ),
+            ],
+          ),
         ),
       ),
     );

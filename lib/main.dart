@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 import 'screens/auth_screens.dart';
 import 'screens/main_shell.dart';
 import 'services/auth_service.dart';
@@ -7,6 +9,9 @@ import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   final isLoggedIn = await AuthService.checkLoginStatus();
   final healthState = HealthState();
   await healthState.checkPermission();
