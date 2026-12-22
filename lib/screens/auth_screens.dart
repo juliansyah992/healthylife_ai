@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/health_state.dart';
+import '../utils/validators.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_transitions.dart';
 import '../widgets/common_widgets.dart';
@@ -152,21 +153,39 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   void _submit() {
-    if (_name.text.isEmpty || _email.text.isEmpty || _password.text.isEmpty) {
-      showMessage(context, 'Harap isi semua kolom.');
+    final nameError = InputValidators.validateName(_name.text);
+    if (nameError != null) {
+      showMessage(context, nameError);
+      return;
+    }
+    final emailError = InputValidators.validateEmail(_email.text);
+    if (emailError != null) {
+      showMessage(context, emailError);
+      return;
+    }
+    final passwordError = InputValidators.validatePassword(_password.text);
+    if (passwordError != null) {
+      showMessage(context, passwordError);
       return;
     }
     if (_password.text != _confirm.text) {
       showMessage(context, 'Password tidak cocok.');
       return;
     }
-    AuthService.registerUser(_email.text, _password.text, _name.text).then((_) {
+    AuthService.registerUser(_email.text, _password.text, _name.text).then((result) {
       if (!mounted) return;
-      HealthScope.of(context).updateProfile(name: _name.text, email: _email.text);
-      Navigator.pushReplacement(
-        context,
-        SmoothPageRoute(builder: (_) => const ProfileSetupScreen()),
-      );
+      if (result.success) {
+        HealthScope.of(context).updateProfile(
+          name: _name.text.trim(),
+          email: _email.text.trim(),
+        );
+        Navigator.pushReplacement(
+          context,
+          SmoothPageRoute(builder: (_) => const ProfileSetupScreen()),
+        );
+      } else {
+        showMessage(context, result.message);
+      }
     });
   }
 
@@ -262,31 +281,29 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   void _submit() {
-    if (_email.text.isEmpty || _password.text.isEmpty) {
-      showMessage(context, 'Masukkan email dan password.');
+    final emailError = InputValidators.validateEmail(_email.text);
+    if (emailError != null) {
+      showMessage(context, emailError);
       return;
     }
-    AuthService.loginUser(_email.text, _password.text).then((ok) {
+    if (_password.text.isEmpty) {
+      showMessage(context, 'Password tidak boleh kosong.');
+      return;
+    }
+    AuthService.loginUser(_email.text, _password.text).then((result) async {
       if (!mounted) return;
-      if (ok) {
-        AuthService.getUserProfile().then((profile) {
-          if (!mounted) return;
-          if (profile != null) {
-            HealthScope.of(context).updateProfile(
-              name: profile['name'] as String? ?? 'User',
-              email: profile['email'] as String? ?? _email.text,
-            );
-          } else {
-            HealthScope.of(context).updateProfile(email: _email.text);
-          }
-          Navigator.pushAndRemoveUntil(
-            context,
-            SmoothPageRoute(builder: (_) => const MainShell()),
-            (_) => false,
-          );
-        });
+      if (result.success) {
+        await HealthScope.of(context).syncFromFirestore(
+          fallbackEmail: _email.text.trim(),
+        );
+        if (!mounted) return;
+        Navigator.pushAndRemoveUntil(
+          context,
+          SmoothPageRoute(builder: (_) => const MainShell()),
+          (_) => false,
+        );
       } else {
-        showMessage(context, 'Email atau password salah.');
+        showMessage(context, result.message);
       }
     });
   }
@@ -359,34 +376,194 @@ class _SocialAuthSection extends StatefulWidget {
 class _SocialAuthSectionState extends State<_SocialAuthSection> {
   bool _isLoading = false;
 
-  void _handleSocialSignIn(Future<bool> Function() signInFunc) async {
+  Future<void> _handleGoogleSignIn() async {
     setState(() => _isLoading = true);
     try {
-      final success = await signInFunc();
+      final result = await AuthService.signInWithGoogle();
       if (!mounted) return;
-      
-      if (success) {
-        final profile = await AuthService.getUserProfile();
+
+      if (!result.success) {
+        showMessage(context, result.message);
+        return;
+      }
+
+      await HealthScope.of(context).syncFromFirestore(
+        fallbackEmail: result.email,
+      );
+      if (!mounted) return;
+
+      final verified = await _showGoogleVerificationDialog(
+        email: result.email ?? 'Akun Google',
+        name: result.name ?? 'Pengguna VYRA',
+        initialVerified: result.emailVerified,
+      );
+      if (!mounted || !verified) return;
+
+      Navigator.pushAndRemoveUntil(
+        context,
+        SmoothPageRoute(
+          builder: (_) =>
+              result.isNewUser ? const ProfileSetupScreen() : const MainShell(),
+        ),
+        (_) => false,
+      );
+    } catch (e) {
+      if (mounted) {
+        showMessage(context, 'Error tidak terduga: ${e.toString()}');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<bool> _showGoogleVerificationDialog({
+    required String email,
+    required String name,
+    required bool initialVerified,
+  }) async {
+    bool isVerified = initialVerified;
+    bool isChecking = false;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: Row(
+                children: [
+                  Icon(
+                    isVerified
+                        ? Icons.verified_user_rounded
+                        : Icons.mark_email_unread_rounded,
+                    color: isVerified ? AppColors.primary : Colors.orange,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      isVerified
+                          ? 'Akun Google Terverifikasi'
+                          : 'Verifikasi Akun Google',
+                      style: AppTextStyles.title,
+                    ),
+                  ),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    style: AppTextStyles.title.copyWith(fontSize: 15),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(email, style: AppTextStyles.caption),
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: isVerified
+                          ? AppColors.primarySoft
+                          : Colors.orange.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      isVerified
+                          ? 'Verifikasi masuk berhasil. Akun Google Anda siap digunakan di VYRA.'
+                          : 'Email verifikasi telah dikirim ke $email. Buka Gmail Anda, klik tautan verifikasi, lalu tekan "Cek Status".',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                if (!isVerified) ...[
+                  TextButton(
+                    onPressed: isChecking
+                        ? null
+                        : () async {
+                            setDialogState(() => isChecking = true);
+                            final sent =
+                                await AuthService.resendEmailVerification();
+                            if (!ctx.mounted) return;
+                            setDialogState(() => isChecking = false);
+                            showMessage(
+                              context,
+                              sent
+                                  ? 'Email verifikasi dikirim ulang ke $email.'
+                                  : 'Gagal mengirim ulang verifikasi.',
+                            );
+                          },
+                    child: const Text('Kirim Ulang'),
+                  ),
+                  ElevatedButton(
+                    onPressed: isChecking
+                        ? null
+                        : () async {
+                            setDialogState(() => isChecking = true);
+                            final ok =
+                                await AuthService.reloadAndCheckEmailVerified();
+                            if (!ctx.mounted) return;
+                            setDialogState(() {
+                              isChecking = false;
+                              isVerified = ok;
+                            });
+                            if (!ok) {
+                              showMessage(
+                                context,
+                                'Email belum terverifikasi. Cek inbox/spam Gmail Anda.',
+                              );
+                            }
+                          },
+                    child: Text(isChecking ? 'Memeriksa...' : 'Cek Status'),
+                  ),
+                ] else ...[
+                  ElevatedButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                    child: const Text('Lanjutkan'),
+                  ),
+                ],
+              ],
+            );
+          },
+        );
+      },
+    );
+    return confirmed ?? false;
+  }
+
+  void _handleSocialSignInWithResult(
+    Future<({bool success, String message})> Function() signInFunc,
+  ) async {
+    setState(() => _isLoading = true);
+    try {
+      final result = await signInFunc();
+      if (!mounted) return;
+
+      if (result.success) {
+        await HealthScope.of(context).syncFromFirestore();
         if (!mounted) return;
-        
-        if (profile != null) {
-          HealthScope.of(context).updateProfile(
-            name: profile['name'] as String? ?? 'User',
-            email: profile['email'] as String? ?? '',
-          );
-        }
-        
+
         Navigator.pushAndRemoveUntil(
           context,
           SmoothPageRoute(builder: (_) => const MainShell()),
           (_) => false,
         );
       } else {
-        showMessage(context, 'Gagal login. Silakan coba lagi.');
+        showMessage(context, result.message);
       }
     } catch (e) {
       if (mounted) {
-        showMessage(context, 'Error: $e');
+        showMessage(context, 'Error tidak terduga: ${e.toString()}');
       }
     } finally {
       if (mounted) {
@@ -412,8 +589,9 @@ class _SocialAuthSectionState extends State<_SocialAuthSection> {
         const SizedBox(height: 20),
         _SocialButton(
           icon: Icons.g_mobiledata_rounded,
+          iconSize: 32,
           label: 'Continue with Google',
-          onTap: _isLoading ? null : () => _handleSocialSignIn(AuthService.signInWithGoogle),
+          onTap: _isLoading ? null : _handleGoogleSignIn,
           color: Colors.red.shade700,
           isLoading: _isLoading,
         ),
@@ -421,7 +599,7 @@ class _SocialAuthSectionState extends State<_SocialAuthSection> {
         _SocialButton(
           icon: Icons.facebook_rounded,
           label: 'Continue with Facebook',
-          onTap: _isLoading ? null : () => _handleSocialSignIn(AuthService.signInWithFacebook),
+          onTap: _isLoading ? null : () => _handleSocialSignInWithResult(AuthService.signInWithFacebook),
           color: Colors.blue.shade800,
           isLoading: _isLoading,
         ),
@@ -429,7 +607,7 @@ class _SocialAuthSectionState extends State<_SocialAuthSection> {
         _SocialButton(
           icon: Icons.apple_rounded,
           label: 'Continue with Apple',
-          onTap: _isLoading ? null : () => _handleSocialSignIn(AuthService.signInWithApple),
+          onTap: _isLoading ? null : () => _handleSocialSignInWithResult(AuthService.signInWithApple),
           color: AppColors.textPrimary,
           isLoading: _isLoading,
         ),
@@ -449,6 +627,7 @@ class _SocialAuthSectionState extends State<_SocialAuthSection> {
 
 class _SocialButton extends StatelessWidget {
   final IconData icon;
+  final double iconSize;
   final String label;
   final VoidCallback? onTap;
   final Color color;
@@ -456,6 +635,7 @@ class _SocialButton extends StatelessWidget {
 
   const _SocialButton({
     required this.icon,
+    this.iconSize = 22,
     required this.label,
     this.onTap,
     required this.color,
@@ -470,29 +650,47 @@ class _SocialButton extends StatelessWidget {
       child: Opacity(
         opacity: isLoading ? 0.6 : 1.0,
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          height: 48,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           decoration: BoxDecoration(
             border: Border.all(color: AppColors.border),
             borderRadius: BorderRadius.circular(14),
             color: AppColors.surface,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (isLoading)
-                const SizedBox(
-                  width: 24,
-                  height: 24,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              else
-                Icon(icon, color: color, size: 24),
-              const SizedBox(width: 12),
-              Text(
-                label,
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppColors.textPrimary),
+          child: Center(
+            child: SizedBox(
+              width: 214,
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 28,
+                    height: 28,
+                    child: Center(
+                      child: isLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(icon, color: color, size: iconSize),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),

@@ -15,6 +15,7 @@ class ChatScreen extends StatefulWidget {
 class _ChatScreenState extends State<ChatScreen> {
   final TextEditingController _input = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  bool _isSending = false;
 
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -27,12 +28,21 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
-  void _send(HealthState state, [String? preset]) {
+  Future<void> _send(HealthState state, [String? preset]) async {
+    if (_isSending) return;
     final message = (preset ?? _input.text).trim();
     if (message.isEmpty) return;
-    state.addChatMessage(message);
     if (preset == null) _input.clear();
+    setState(() => _isSending = true);
     _scrollToBottom();
+    try {
+      await state.addChatMessage(message);
+    } finally {
+      if (mounted) {
+        setState(() => _isSending = false);
+      }
+      _scrollToBottom();
+    }
   }
 
   @override
@@ -116,8 +126,29 @@ class _ChatScreenState extends State<ChatScreen> {
                   controller: _scrollController,
                   physics: const BouncingScrollPhysics(),
                   padding: const EdgeInsets.all(16),
-                  itemCount: state.chatMessages.length,
+                  itemCount: state.chatMessages.length + (_isSending ? 1 : 0),
                   itemBuilder: (context, index) {
+                    if (_isSending && index == state.chatMessages.length) {
+                      return Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(color: AppColors.border),
+                          ),
+                          child: Text(
+                            'VYRA sedang mengetik...',
+                            style: AppTextStyles.bodyMuted,
+                          ),
+                        ),
+                      );
+                    }
                     final isUser = index.isOdd;
                     return Align(
                       alignment: isUser

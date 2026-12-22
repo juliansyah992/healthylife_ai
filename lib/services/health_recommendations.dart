@@ -724,6 +724,8 @@ class HealthRecommendations {
           'Kombinasi jumping jack, high knees, dan lari di tempat untuk meningkatkan detak jantung dan membakar kalori.',
       imagePath: AppImages.exerciseCardio,
       recommendedFor: [HealthGoal.loseWeight, HealthGoal.healthyLifestyle],
+      youtubeVideoId: 'vSThNlE1snE',
+      youtubeChannelName: 'BodyFit By Bagus',
       instructions: [
         'Pemanasan jalan di tempat & putar bahu selama 2 menit.',
         'Lakukan Jumping Jack ritme stabil selama 45 detik, istirahat 15 detik.',
@@ -747,6 +749,8 @@ class HealthRecommendations {
         HealthGoal.maintainWeight,
         HealthGoal.loseWeight,
       ],
+      youtubeVideoId: 'BFgxzDkoO1Q',
+      youtubeChannelName: 'Leona Leonora',
       instructions: [
         'Duduk bersila nyaman, atur napas diafragma 4 detik tarik – 6 detik hembuskan.',
         'Lakukan gerakan Cat-Cow secara perlahan 8 repetisi untuk melemaskan tulang belakang.',
@@ -766,6 +770,8 @@ class HealthRecommendations {
           'Jogging santai diselingi sprint ringan 30 detik untuk daya tahan jantung dan pembakaran lemak.',
       imagePath: AppImages.exerciseRunning,
       recommendedFor: [HealthGoal.loseWeight, HealthGoal.maintainWeight],
+      youtubeVideoId: 'Oa2u894iLK8',
+      youtubeChannelName: 'müüv',
       instructions: [
         'Jalan cepat 3 menit untuk menaikkan suhu tubuh dan melenturkan sendi.',
         'Jogging ritme nyaman selama 3 menit, lanjut lari lebih cepat 30 detik.',
@@ -785,6 +791,8 @@ class HealthRecommendations {
           'Squat, push-up, lunges, dan plank terstruktur untuk membangun massa otot dan kekuatan inti.',
       imagePath: AppImages.exerciseStrength,
       recommendedFor: [HealthGoal.gainWeight, HealthGoal.maintainWeight],
+      youtubeVideoId: 'g29CLulF52w',
+      youtubeChannelName: 'Eh Olahraga Yuk',
       instructions: [
         'Pemanasan dinamis: arm circles dan bodyweight squat ringan selama 3 menit.',
         'Bodyweight Squat 3 set x 12 repetisi dengan punggung tetap tegak.',
@@ -808,6 +816,8 @@ class HealthRecommendations {
         HealthGoal.maintainWeight,
         HealthGoal.gainWeight,
       ],
+      youtubeVideoId: 'HwBbosGj73M',
+      youtubeChannelName: 'Eh Olahraga Yuk',
       instructions: [
         'Miringkan kepala ke kanan dan kiri perlahan, tahan 20 detik per sisi.',
         'Tautkan jari di belakang punggung dan tarik dada terbuka selama 30 detik.',
@@ -827,6 +837,8 @@ class HealthRecommendations {
           'Latihan intensitas tinggi fokus pada otot perut, pinggul, dan stabilitas tubuh.',
       imagePath: AppImages.exerciseWalking,
       recommendedFor: [HealthGoal.loseWeight, HealthGoal.gainWeight],
+      youtubeVideoId: '_TUzOF8Nexk',
+      youtubeChannelName: 'Juice & Toya',
       instructions: [
         'Aktivasi inti dengan Dead Bug selama 45 detik.',
         'Mountain Climber ritme cepat 40 detik, istirahat 20 detik.',

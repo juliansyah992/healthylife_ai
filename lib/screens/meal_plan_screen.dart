@@ -244,8 +244,9 @@ class _MealPlanScreenState extends State<MealPlanScreen> {
       try {
         final file = await picker.pickImage(
           source: source,
-          maxWidth: 900,
-          imageQuality: 82,
+          maxWidth: 320,
+          maxHeight: 320,
+          imageQuality: 75,
         );
         if (file == null) return;
         final bytes = await file.readAsBytes();

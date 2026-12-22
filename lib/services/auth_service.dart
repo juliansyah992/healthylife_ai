@@ -1,40 +1,77 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_facebook_auth/flutter_facebook_auth.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
+import 'notification_service.dart';
 
 class AuthService {
   static final _auth = FirebaseAuth.instance;
   static final _firestore = FirebaseFirestore.instance;
 
-  static Future<bool> registerUser(String email, String password, String name) async {
+  static Future<({bool success, String message})> registerUser(String email, String password, String name) async {
     try {
-      print('Register started: $email, $name');
+      final cleanEmail = email.trim();
+      final cleanName = name.trim();
       UserCredential userCredential = await _auth.createUserWithEmailAndPassword(
+        email: cleanEmail,
+        password: password,
+      );
+      await userCredential.user?.updateDisplayName(cleanName);
+      
+      // Simpan data user ke Firestore
+      await _firestore.collection('users').doc(userCredential.user!.uid).set({
+        'email': cleanEmail,
+        'name': cleanName,
+        'createdAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+      debugPrint(
+        '[Auth] Register berhasil: uid=${userCredential.user!.uid}, email="$cleanEmail", name="$cleanName"',
+      );
+      return (success: true, message: 'Registrasi berhasil!');
+    } on FirebaseAuthException catch (e) {
+      String message = 'Registrasi gagal.';
+      if (e.code == 'weak-password') {
+        message = 'Password terlalu lemah. Gunakan minimal 6 karakter dengan huruf besar, kecil, dan angka.';
+      } else if (e.code == 'email-already-in-use') {
+        message = 'Email sudah terdaftar.';
+      } else if (e.code == 'invalid-email') {
+        message = 'Format email tidak valid.';
+      }
+      return (success: false, message: message);
+    } catch (e) {
+      return (success: false, message: 'Error: ${e.toString()}');
+    }
+  }
+  
+  static Future<({bool success, String message})> loginUser(String email, String password) async {
+    try {
+      final cred = await _auth.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
-      print('User created: ${userCredential.user!.uid}');
-      await _firestore.collection('users').doc(userCredential.user!.uid).set({
-        'email': email,
-        'name': name,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-      print('Profile saved to Firestore');
-      return true;
+      debugPrint(
+        '[Auth] Login berhasil: uid=${cred.user?.uid}, email="$email"',
+      );
+      return (success: true, message: 'Login berhasil!');
+    } on FirebaseAuthException catch (e) {
+      debugPrint('[Auth] Login gagal (${e.code}): ${e.message}');
+      String message = 'Login gagal.';
+      if (e.code == 'user-not-found') {
+        message = 'Email tidak terdaftar.';
+      } else if (e.code == 'wrong-password') {
+        message = 'Password salah.';
+      } else if (e.code == 'user-disabled') {
+        message = 'Akun ini telah dinonaktifkan.';
+      } else if (e.code == 'invalid-email') {
+        message = 'Format email tidak valid.';
+      }
+      return (success: false, message: message);
     } catch (e) {
-      print('Register error: $e');
-      return false;
-    }
-  }
-
-  static Future<bool> loginUser(String email, String password) async {
-    try {
-      await _auth.signInWithEmailAndPassword(email: email, password: password);
-      return true;
-    } catch (e) {
-      return false;
+      return (success: false, message: 'Error: ${e.toString()}');
     }
   }
 
@@ -44,51 +81,178 @@ class AuthService {
       if (user != null) {
         DocumentSnapshot doc = await _firestore.collection('users').doc(user.uid).get();
         if (doc.exists) {
-          print('Profile loaded: ${doc.data()}');
           return doc.data() as Map<String, dynamic>;
-        } else {
-          print('User document tidak ada di Firestore');
         }
-      } else {
-        print('User tidak login');
       }
       return null;
     } catch (e) {
-      print('Error getUserProfile: $e');
       return null;
     }
   }
 
-  static Future<bool> signInWithGoogle() async {
+  static String? get currentUserEmail => _auth.currentUser?.email;
+  static String? get currentUserName => _auth.currentUser?.displayName;
+  static bool get isCurrentUserEmailVerified =>
+      _auth.currentUser?.emailVerified ?? false;
+
+  static Future<bool> reloadAndCheckEmailVerified() async {
     try {
-      final GoogleSignIn googleSignIn = GoogleSignIn();
-      final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
-      if (googleUser == null) return false;
-
-      final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
-      final credential = GoogleAuthProvider.credential(
-        accessToken: googleAuth.accessToken,
-        idToken: googleAuth.idToken,
-      );
-
-      final UserCredential userCredential = await _auth.signInWithCredential(credential);
-      final User? user = userCredential.user;
-
-      if (user != null) {
-        await _firestore.collection('users').doc(user.uid).set({
-          'email': user.email,
-          'name': user.displayName ?? 'User',
-          'createdAt': FieldValue.serverTimestamp(),
+      await _auth.currentUser?.reload();
+      final verified = _auth.currentUser?.emailVerified ?? false;
+      final uid = _auth.currentUser?.uid;
+      if (verified && uid != null) {
+        await _firestore.collection('users').doc(uid).set({
+          'emailVerified': true,
         }, SetOptions(merge: true));
       }
-      return true;
-    } catch (e) {
-      print('Google Sign-In error: $e');
+      return verified;
+    } catch (_) {
       return false;
     }
   }
 
-  static Future<bool> signInWithFacebook() async {
+  static Future<bool> resendEmailVerification() async {
+    try {
+      final user = _auth.currentUser;
+      if (user != null && !user.emailVerified) {
+        await user.sendEmailVerification();
+        return true;
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static Future<({
+    bool success,
+    String message,
+    String? email,
+    String? name,
+    bool emailVerified,
+    bool isNewUser,
+  })> signInWithGoogle() async {
+    try {
+      UserCredential userCredential;
+
+      if (kIsWeb) {
+        final googleProvider = GoogleAuthProvider()
+          ..addScope('email')
+          ..addScope('profile')
+          ..setCustomParameters({'prompt': 'select_account'});
+        userCredential = await _auth.signInWithPopup(googleProvider);
+      } else {
+        final GoogleSignIn googleSignIn = GoogleSignIn(
+          scopes: ['email', 'profile'],
+        );
+        final GoogleSignInAccount? googleUser = await googleSignIn.signIn();
+        if (googleUser == null) {
+          return (
+            success: false,
+            message: 'Login Google dibatalkan.',
+            email: null,
+            name: null,
+            emailVerified: false,
+            isNewUser: false,
+          );
+        }
+
+        final GoogleSignInAuthentication googleAuth =
+            await googleUser.authentication;
+        if (googleAuth.idToken == null && googleAuth.accessToken == null) {
+          return (
+            success: false,
+            message: 'Token verifikasi Google tidak diterima.',
+            email: null,
+            name: null,
+            emailVerified: false,
+            isNewUser: false,
+          );
+        }
+
+        final credential = GoogleAuthProvider.credential(
+          accessToken: googleAuth.accessToken,
+          idToken: googleAuth.idToken,
+        );
+        userCredential = await _auth.signInWithCredential(credential);
+      }
+
+      final User? user = userCredential.user;
+      final isNewUser = userCredential.additionalUserInfo?.isNewUser ?? false;
+
+      if (user != null) {
+        if (!user.emailVerified) {
+          try {
+            await user.sendEmailVerification();
+          } catch (_) {}
+        }
+
+        await _firestore.collection('users').doc(user.uid).set({
+          'email': user.email,
+          'name': user.displayName ?? 'User',
+          'emailVerified': user.emailVerified,
+          'authProvider': 'google',
+          'lastLoginAt': FieldValue.serverTimestamp(),
+          if (isNewUser) 'createdAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+
+        // Kirim notifikasi verifikasi masuk ketika login dengan akun Google
+        await NotificationService.showNotification(
+          id: 9001,
+          title: user.emailVerified
+              ? 'Akun Google Terverifikasi'
+              : 'Verifikasi Akun Google Dikirim',
+          body: user.emailVerified
+              ? 'Login berhasil & terverifikasi sebagai ${user.email ?? user.displayName ?? 'Pengguna Google'}.'
+              : 'Link verifikasi telah dikirim ke ${user.email ?? 'email Google Anda'}.',
+        );
+      }
+
+      return (
+        success: true,
+        message: (user?.emailVerified ?? false)
+            ? 'Login & verifikasi Google berhasil!'
+            : 'Email verifikasi telah dikirim ke ${user?.email ?? 'akun Google Anda'}.',
+        email: user?.email,
+        name: user?.displayName,
+        emailVerified: user?.emailVerified ?? false,
+        isNewUser: isNewUser,
+      );
+    } on FirebaseAuthException catch (e) {
+      return (
+        success: false,
+        message: 'Error auth Google: ${e.message ?? e.code}',
+        email: null,
+        name: null,
+        emailVerified: false,
+        isNewUser: false,
+      );
+    } on PlatformException catch (e) {
+      final raw = '${e.code} ${e.message ?? ''}';
+      final isConfigError = raw.contains('10') || raw.contains('sign_in_failed');
+      return (
+        success: false,
+        message: isConfigError
+            ? 'Konfigurasi Google Sign-In Android belum lengkap (SHA-1 di Firebase Console / google-services.json).'
+            : 'Gagal login Google: ${e.message ?? e.code}',
+        email: null,
+        name: null,
+        emailVerified: false,
+        isNewUser: false,
+      );
+    } catch (e) {
+      return (
+        success: false,
+        message: 'Error: ${e.toString()}',
+        email: null,
+        name: null,
+        emailVerified: false,
+        isNewUser: false,
+      );
+    }
+  }
+
+  static Future<({bool success, String message})> signInWithFacebook() async {
     try {
       final result = await FacebookAuth.instance.login(
         permissions: ['email', 'public_profile'],
@@ -108,17 +272,18 @@ class AuthService {
               'createdAt': FieldValue.serverTimestamp(),
             }, SetOptions(merge: true));
           }
-          return true;
+          return (success: true, message: 'Login Facebook berhasil!');
         }
       }
-      return false;
+      return (success: false, message: 'Facebook sign-in gagal.');
+    } on FirebaseAuthException catch (e) {
+      return (success: false, message: 'Error auth Facebook: ${e.message}');
     } catch (e) {
-      print('Facebook Sign-In error: $e');
-      return false;
+      return (success: false, message: 'Error: ${e.toString()}');
     }
   }
 
-  static Future<bool> signInWithApple() async {
+  static Future<({bool success, String message})> signInWithApple() async {
     try {
       final credential = await SignInWithApple.getAppleIDCredential(
         scopes: [
@@ -146,10 +311,11 @@ class AuthService {
           'createdAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
       }
-      return true;
+      return (success: true, message: 'Login Apple berhasil!');
+    } on FirebaseAuthException catch (e) {
+      return (success: false, message: 'Error auth Apple: ${e.message}');
     } catch (e) {
-      print('Apple Sign-In error: $e');
-      return false;
+      return (success: false, message: 'Error: ${e.toString()}');
     }
   }
 
@@ -171,6 +337,7 @@ class AuthService {
   }
 
   static Future<void> logout() async {
+    debugPrint('[Auth] Logout: uid=${_auth.currentUser?.uid}');
     await _auth.signOut();
   }
 

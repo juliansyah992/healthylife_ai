@@ -10,6 +10,7 @@ import '../utils/app_transitions.dart';
 import '../utils/date_utils.dart';
 import '../widgets/common_widgets.dart';
 import '../widgets/workout_visual_preview.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ActivityScreen extends StatefulWidget {
   const ActivityScreen({super.key});
@@ -905,6 +906,87 @@ class WorkoutDetailScreen extends StatelessWidget {
                           ),
                         ],
                         const SizedBox(height: 24),
+                        if (workout.youtubeVideoId != null) ...[
+                          AppCard(
+                            color: Colors.red.withValues(alpha: 0.08),
+                            borderColor: Colors.red.withValues(alpha: 0.25),
+                            padding: const EdgeInsets.all(16),
+                            radius: AppTheme.radiusLg,
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: Colors.red,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Icon(
+                                    Icons.play_arrow_rounded,
+                                    color: Colors.white,
+                                    size: 26,
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'Tonton Video Panduan YouTube',
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 14,
+                                          color: Colors.redAccent,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        workout.youtubeChannelName != null
+                                            ? 'Channel: ${workout.youtubeChannelName}'
+                                            : 'Video Referensi Latihan',
+                                        style: AppTextStyles.caption,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.red,
+                                    foregroundColor: Colors.white,
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 10,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                  onPressed: () async {
+                                    final url = Uri.parse(
+                                      'https://www.youtube.com/watch?v=${workout.youtubeVideoId}',
+                                    );
+                                    if (await canLaunchUrl(url)) {
+                                      await launchUrl(
+                                        url,
+                                        mode: LaunchMode.externalApplication,
+                                      );
+                                    } else {
+                                      if (context.mounted) {
+                                        showMessage(
+                                          context,
+                                          'Gagal membuka video YouTube.',
+                                        );
+                                      }
+                                    }
+                                  },
+                                  child: const Text('Buka YT'),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
                         AppButton(
                           label: 'Mulai Sesi Latihan',
                           icon: Icons.play_arrow_rounded,

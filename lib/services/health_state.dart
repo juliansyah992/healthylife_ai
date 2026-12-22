@@ -1,17 +1,64 @@
+import 'dart:async';
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import '../theme/app_colors.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pedometer/pedometer.dart';
-import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../models/health_models.dart';
 import '../utils/date_utils.dart';
 import 'health_recommendations.dart';
+import 'ai_chat_service.dart';
+import 'firestore_health_service.dart';
+import 'notification_service.dart';
 
 class HealthState extends ChangeNotifier {
   static const String _storageKey = 'healthylife_state_v1';
+
+  StreamSubscription<User?>? _authSub;
+  String? _lastSyncedUid;
+  Future<void>? _syncFuture;
+
+  String _storageKeyForUid(String? uid) {
+    if (uid != null && uid.isNotEmpty) {
+      return '${_storageKey}_$uid';
+    }
+    return _storageKey;
+  }
+
+  String get _activeStorageKey {
+    if (Firebase.apps.isNotEmpty) {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid != null && uid.isNotEmpty) {
+        return '${_storageKey}_$uid';
+      }
+    }
+    return _storageKey;
+  }
+
+  void initAuthListener() {
+    if (!Firebase.apps.isNotEmpty || _authSub != null) return;
+    _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
+      if (user == null) {
+        _lastSyncedUid = null;
+        return;
+      }
+      if (_lastSyncedUid == user.uid || _isSyncing) {
+        return;
+      }
+      debugPrint('[Auth] authStateChanges memancarkan uid=${user.uid}');
+      syncFromFirestore(uid: user.uid, fallbackEmail: user.email);
+    });
+  }
+
+  @override
+  void dispose() {
+    _authSub?.cancel();
+    super.dispose();
+  }
 
   bool _isLoading = true;
   String? _errorMessage;
@@ -33,8 +80,8 @@ class HealthState extends ChangeNotifier {
   }
 
   // Profile
-  String name = 'Bunga Lestari';
-  String email = 'bunga@healthylife.ai';
+  String name = '';
+  String email = '';
   String avatarPreset = 'initials';
   String avatarData = '';
   int age = 21;
@@ -51,11 +98,15 @@ class HealthState extends ChangeNotifier {
   bool waterReminder = true;
   bool exerciseReminder = true;
   bool sleepReminder = true;
+  bool mealReminder = true;
+  int exerciseReminderHour = 17;
+  int exerciseReminderMinute = 0;
   bool isDarkMode = false;
 
   void toggleDarkMode(bool value) {
     isDarkMode = value;
     AppColors.isDark = value;
+    _syncPreferencesToFirestore();
     notifyListeners();
     _save();
   }
@@ -77,75 +128,112 @@ class HealthState extends ChangeNotifier {
     'Hai! Aku VYRA. Ada yang ingin kamu tanyakan tentang pola hidup sehat hari ini?'
   ];
 
-  final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin =
-      FlutterLocalNotificationsPlugin();
-
   Future<void> initNotifications() async {
-    const AndroidInitializationSettings initializationSettingsAndroid =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
-    const InitializationSettings initializationSettings =
-        InitializationSettings(android: initializationSettingsAndroid);
-    await flutterLocalNotificationsPlugin.initialize(initializationSettings);
+    await NotificationService.initialize();
+    await NotificationService.requestPermissions();
   }
 
   Future<void> showNotification(String title, String body) async {
-    const AndroidNotificationDetails androidPlatformChannelSpecifics =
-        AndroidNotificationDetails(
-      'vyra_health_channel',
-      'VYRA Health Reminders',
-      channelDescription: 'Notification reminders for water, workout, and sleep',
-      importance: Importance.max,
-      priority: Priority.high,
-      ticker: 'ticker',
-    );
-    const NotificationDetails platformChannelSpecifics =
-        NotificationDetails(android: androidPlatformChannelSpecifics);
-    await flutterLocalNotificationsPlugin.show(
-      0,
-      title,
-      body,
-      platformChannelSpecifics,
+    if (!notifications) return;
+    await NotificationService.showNotification(title: title, body: body);
+  }
+
+  Future<void> sendTestNotification() async {
+    await NotificationService.requestPermissions();
+    await NotificationService.showNotification(
+      id: 9999,
+      title: 'Tes Notifikasi VYRA',
+      body: 'Notifikasi dan alarm pengingatmu aktif dan siap berjalan!',
     );
   }
 
-  Stream<StepCount>? _stepCountStream;
-  Stream<PedestrianStatus>? _pedestrianStatusStream;
-  int _initialStepCount = -1;
-  int _currentStepCount = 0;
+  void _syncScheduledNotifications() {
+    NotificationService.syncAllReminders(
+      notificationsEnabled: notifications,
+      waterReminder: waterReminder,
+      exerciseReminder: exerciseReminder,
+      sleepReminder: sleepReminder,
+      mealReminder: mealReminder,
+      dailyWaterTarget: dailyWaterTarget,
+      dailyExerciseTarget: dailyExerciseTarget,
+      exerciseHour: exerciseReminderHour,
+      exerciseMinute: exerciseReminderMinute,
+      bedtimeHour: bedtimeHour,
+      bedtimeMinute: bedtimeMinute,
+      wakeHour: wakeHour,
+      wakeMinute: wakeMinute,
+    );
 
-  void initPedometer() {
-    if (_permissionGranted) {
-      try {
-        _stepCountStream = Pedometer.stepCountStream;
-        _stepCountStream?.listen(_onStepCount).onError(_onStepCountError);
-
-        _pedestrianStatusStream = Pedometer.pedestrianStatusStream;
-        _pedestrianStatusStream?.listen(_onPedestrianStatusChanged).onError(_onPedestrianStatusError);
-      } catch (e) {
-        // Pedometer not supported on some emulators/platforms
+    if (notifications) {
+      final today = AppDateUtils.today();
+      final todayLog = logForDate(today);
+      for (final item in todayLog.schedules) {
+        NotificationService.scheduleActivityReminder(
+          date: today,
+          dateKey: todayLog.dateKey,
+          item: item,
+        );
       }
     }
   }
 
-  void _onStepCount(StepCount event) {
-    if (_initialStepCount < 0) {
-      _initialStepCount = event.steps;
+  Stream<StepCount>? _stepCountStream;
+  Stream<PedestrianStatus>? _pedestrianStatusStream;
+  int _lastSensorSteps = -1;
+  String _pedestrianStatus = 'unknown';
+
+  String get pedestrianStatus => _pedestrianStatus;
+
+  void initPedometer() {
+    if (kIsWeb || !_permissionGranted) return;
+    try {
+      _stepCountStream = Pedometer.stepCountStream;
+      _stepCountStream?.listen(_onStepCount).onError(_onStepCountError);
+
+      _pedestrianStatusStream = Pedometer.pedestrianStatusStream;
+      _pedestrianStatusStream
+          ?.listen(_onPedestrianStatusChanged)
+          .onError(_onPedestrianStatusError);
+    } catch (e) {
+      debugPrint('[Pedometer] Tidak didukung di perangkat ini: $e');
     }
-    _currentStepCount = event.steps - _initialStepCount;
-    if (_currentStepCount < 0) _currentStepCount = event.steps;
-    
+  }
+
+  void _onStepCount(StepCount event) {
+    if (_lastSensorSteps < 0) {
+      _lastSensorSteps = event.steps;
+      return;
+    }
+
+    int delta = event.steps - _lastSensorSteps;
+    if (delta < 0) {
+      // Sensor reset after device reboot
+      delta = event.steps;
+    }
+    _lastSensorSteps = event.steps;
+    if (delta <= 0) return;
+
     final today = AppDateUtils.today();
     final log = logForDate(today);
-    _logs[log.dateKey] = log.copyWith(steps: 4520 + _currentStepCount);
+    final nextSteps = (log.steps + delta).clamp(0, 100000);
+    _logs[log.dateKey] = log.copyWith(steps: nextSteps);
+    _syncDailyLogToFirestore(today);
     notifyListeners();
     _save();
   }
 
-  void _onStepCountError(error) {}
+  void _onStepCountError(error) {
+    debugPrint('[Pedometer] Step count error: $error');
+  }
 
-  void _onPedestrianStatusChanged(PedestrianStatus event) {}
+  void _onPedestrianStatusChanged(PedestrianStatus event) {
+    _pedestrianStatus = event.status;
+    notifyListeners();
+  }
 
-  void _onPedestrianStatusError(error) {}
+  void _onPedestrianStatusError(error) {
+    debugPrint('[Pedometer] Status error: $error');
+  }
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -210,6 +298,7 @@ class HealthState extends ChangeNotifier {
       return m;
     }).toList();
 
+    final isToday = AppDateUtils.isSameDay(date, AppDateUtils.today());
     final seeded = DailyHealthLog(
       dateKey: key,
       meals: seededMeals,
@@ -218,13 +307,10 @@ class HealthState extends ChangeNotifier {
         healthGoals,
         dailyWaterTarget,
       ),
-      waterGlasses: AppDateUtils.isSameDay(date, AppDateUtils.today()) ? 5 : 0,
-      waterHistory: AppDateUtils.isSameDay(date, AppDateUtils.today())
-          ? ['08.00', '10.30', '12.00', '15.00', '17.30']
-          : [],
-      steps: AppDateUtils.isSameDay(date, AppDateUtils.today()) ? 4520 : 0,
-      exerciseMinutes:
-          AppDateUtils.isSameDay(date, AppDateUtils.today()) ? 15 : 0,
+      waterGlasses: isToday ? 0 : 0,
+      waterHistory: isToday ? [] : [],
+      steps: isToday ? 0 : 0,
+      exerciseMinutes: isToday ? 0 : 0,
       sleepHours: 7.5,
     );
     _logs[key] = seeded;
@@ -291,7 +377,12 @@ class HealthState extends ChangeNotifier {
 
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_storageKey);
+      final currentUid = Firebase.apps.isNotEmpty
+          ? FirebaseAuth.instance.currentUser?.uid
+          : null;
+      final raw = currentUid != null && currentUid.isNotEmpty
+          ? prefs.getString(_storageKeyForUid(currentUid))
+          : prefs.getString(_storageKey);
       final savedEmail = prefs.getString('registered_email');
       if (savedEmail != null && savedEmail.isNotEmpty) {
         email = savedEmail;
@@ -302,7 +393,9 @@ class HealthState extends ChangeNotifier {
         name = data['name'] as String? ?? name;
         email = data['email'] as String? ?? email;
         avatarPreset = data['avatarPreset'] as String? ?? avatarPreset;
-        avatarData = data['avatarData'] as String? ?? avatarData;
+        avatarData = data['photoBase64'] as String? ??
+            data['avatarData'] as String? ??
+            avatarData;
         age = (data['age'] as num?)?.toInt() ?? age;
         gender = data['gender'] as String? ?? gender;
         height = (data['height'] as num?)?.toDouble() ?? height;
@@ -327,6 +420,13 @@ class HealthState extends ChangeNotifier {
         exerciseReminder =
             data['exerciseReminder'] as bool? ?? exerciseReminder;
         sleepReminder = data['sleepReminder'] as bool? ?? sleepReminder;
+        mealReminder = data['mealReminder'] as bool? ?? mealReminder;
+        exerciseReminderHour =
+            (data['exerciseReminderHour'] as num?)?.toInt() ??
+                exerciseReminderHour;
+        exerciseReminderMinute =
+            (data['exerciseReminderMinute'] as num?)?.toInt() ??
+                exerciseReminderMinute;
         isDarkMode = data['darkMode'] as bool? ?? isDarkMode;
         AppColors.isDark = isDarkMode;
 
@@ -373,8 +473,13 @@ class HealthState extends ChangeNotifier {
         }
       }
 
-_syncScheduleWithProgress(AppDateUtils.today());
-       if (_permissionGranted) {
+      _syncScheduleWithProgress(AppDateUtils.today());
+      _syncScheduledNotifications();
+      initAuthListener();
+      if (currentUid != null && _lastSyncedUid != currentUid) {
+        await syncFromFirestore(uid: currentUid);
+      }
+      if (_permissionGranted) {
          initPedometer();
        } else {
          // Check permission asynchronously
@@ -400,6 +505,7 @@ Future<void> _save() async {
         'email': email,
         'avatarPreset': avatarPreset,
         'avatarData': avatarData,
+        'photoBase64': avatarData,
         'age': age,
         'gender': gender,
         'height': height,
@@ -412,6 +518,9 @@ Future<void> _save() async {
         'waterReminder': waterReminder,
         'exerciseReminder': exerciseReminder,
         'sleepReminder': sleepReminder,
+        'mealReminder': mealReminder,
+        'exerciseReminderHour': exerciseReminderHour,
+        'exerciseReminderMinute': exerciseReminderMinute,
         'darkMode': isDarkMode,
         'bedtimeHour': bedtimeHour,
         'bedtimeMinute': bedtimeMinute,
@@ -421,7 +530,7 @@ Future<void> _save() async {
         'favoriteCatalog': _favoriteCatalog,
         'chatMessages': chatMessages,
       };
-      await prefs.setString(_storageKey, jsonEncode(payload));
+      await prefs.setString(_activeStorageKey, jsonEncode(payload));
     } catch (e) {
       _errorMessage = 'Gagal menyimpan data.';
     } finally {
@@ -471,6 +580,9 @@ Future<void> _save() async {
           'waterReminder': waterReminder,
           'exerciseReminder': exerciseReminder,
           'sleepReminder': sleepReminder,
+          'mealReminder': mealReminder,
+          'exerciseReminderHour': exerciseReminderHour,
+          'exerciseReminderMinute': exerciseReminderMinute,
           'darkMode': isDarkMode,
         },
         'sleepSchedule': {
@@ -551,6 +663,19 @@ Future<void> _save() async {
     final heightChanged = height != null && height != this.height;
     final activityChanged = activityLevel != null && activityLevel != this.activityLevel;
 
+    final profileChanged = (name != null && name != this.name) ||
+        (email != null && email != this.email) ||
+        (avatarPreset != null && avatarPreset != this.avatarPreset) ||
+        (avatarData != null && avatarData != this.avatarData) ||
+        (age != null && age != this.age) ||
+        (gender != null && gender != this.gender) ||
+        (targetWeight != null && targetWeight != this.targetWeight) ||
+        (goalDuration != null && goalDuration != this.goalDuration) ||
+        goalsChanged ||
+        weightChanged ||
+        heightChanged ||
+        activityChanged;
+
     this.name = name ?? this.name;
     this.email = email ?? this.email;
     this.avatarPreset = avatarPreset ?? this.avatarPreset;
@@ -563,6 +688,25 @@ Future<void> _save() async {
     this.activityLevel = activityLevel ?? this.activityLevel;
     this.healthGoals = nextGoals;
     this.goalDuration = goalDuration ?? this.goalDuration;
+
+    if (name != null || avatarData != null || avatarPreset != null) {
+      debugPrint(
+        '[Profile] Update lokal: name="${this.name}", avatarBase64=${this.avatarData.length} chars',
+      );
+    }
+
+    if (name != null &&
+        name.trim().isNotEmpty &&
+        Firebase.apps.isNotEmpty &&
+        FirebaseAuth.instance.currentUser != null) {
+      FirebaseAuth.instance.currentUser!
+          .updateDisplayName(name.trim())
+          .catchError((_) {});
+    }
+
+    if (profileChanged) {
+      _syncProfileToFirestore();
+    }
 
     if (goalsChanged || weightChanged || heightChanged || activityChanged) {
       for (final entry in _logs.entries.toList()) {
@@ -602,6 +746,302 @@ Future<void> _save() async {
     _save();
   }
 
+  bool _isSyncing = false;
+  Future<void> syncFromFirestore({String? uid, String? fallbackEmail}) {
+    if (_syncFuture != null) return _syncFuture!;
+    _syncFuture = _runSyncFromFirestore(
+      uid: uid,
+      fallbackEmail: fallbackEmail,
+    ).whenComplete(() => _syncFuture = null);
+    return _syncFuture!;
+  }
+
+  Future<void> _runSyncFromFirestore({String? uid, String? fallbackEmail}) async {
+    if (_isSyncing) return;
+    final targetUid = uid ??
+        (Firebase.apps.isNotEmpty
+            ? FirebaseAuth.instance.currentUser?.uid
+            : null);
+    if (targetUid == null || targetUid.isEmpty) return;
+
+    _isSyncing = true;
+    var remoteFetchSucceeded = false;
+
+    try {
+      // 1. Tampilkan dulu profil lokal per UID + FirebaseAuth displayName agar UI tidak kosong / tidak pakai nama default
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final localRaw = prefs.getString(_storageKeyForUid(targetUid));
+        if (localRaw != null && localRaw.isNotEmpty) {
+          final localData = jsonDecode(localRaw) as Map<String, dynamic>;
+          final localName = (localData['name'] as String?)?.trim() ?? '';
+          if (localName.isNotEmpty && localName != 'Bunga Lestari') {
+            name = localName;
+          }
+          final localEmail = (localData['email'] as String?)?.trim() ?? '';
+          if (localEmail.isNotEmpty && localEmail != 'bunga@healthylife.ai') {
+            email = localEmail;
+          }
+          avatarPreset = localData['avatarPreset'] as String? ?? avatarPreset;
+          final localPhoto = localData['photoBase64'] as String? ??
+              localData['avatarData'] as String? ??
+              '';
+          if (localPhoto.isNotEmpty) {
+            avatarData = localPhoto;
+          }
+          age = (localData['age'] as num?)?.toInt() ?? age;
+          gender = localData['gender'] as String? ?? gender;
+          height = (localData['height'] as num?)?.toDouble() ?? height;
+          weight = (localData['weight'] as num?)?.toDouble() ?? weight;
+          targetWeight =
+              (localData['targetWeight'] as num?)?.toDouble() ?? targetWeight;
+          activityLevel =
+              localData['activityLevel'] as String? ?? activityLevel;
+          goalDuration = localData['goalDuration'] as String? ?? goalDuration;
+          final localLogs = localData['logs'] as Map<String, dynamic>?;
+          if (localLogs != null && localLogs.isNotEmpty) {
+            _logs.clear();
+            for (final entry in localLogs.entries) {
+              if (entry.value is Map<String, dynamic>) {
+                _logs[entry.key] = DailyHealthLog.fromJson(
+                  entry.value as Map<String, dynamic>,
+                );
+              }
+            }
+          }
+          final localFavs = localData['favoriteCatalog'] as List<dynamic>?;
+          if (localFavs != null) {
+            _favoriteCatalog
+              ..clear()
+              ..addAll(
+                localFavs
+                    .whereType<Map<String, dynamic>>()
+                    .map((m) => MealItem.fromJson(m).copyWith(isFavorite: true)),
+              );
+          }
+          debugPrint(
+            '[Profile] Cache lokal dimuat ($targetUid): name="$name", logs=${_logs.length} hari, photoBase64=${avatarData.length} chars',
+          );
+        }
+      } catch (_) {}
+
+      if (Firebase.apps.isNotEmpty) {
+        final user = FirebaseAuth.instance.currentUser;
+        final authName = user?.displayName?.trim() ?? '';
+        final authEmail = user?.email?.trim() ?? '';
+        if (name.isEmpty && authName.isNotEmpty) name = authName;
+        if (email.isEmpty && authEmail.isNotEmpty) email = authEmail;
+      }
+      if (email.isEmpty && fallbackEmail != null && fallbackEmail.isNotEmpty) {
+        email = fallbackEmail;
+      }
+      notifyListeners();
+
+      // 2. Ambil data terbaru dari Firestore (dengan retry & snapshot fallback)
+      Map<String, dynamic>? data;
+      try {
+        data = await FirestoreHealthService.getHealthProfile(targetUid);
+        remoteFetchSucceeded = true;
+      } catch (e) {
+        debugPrint(
+          '[Profile] Firestore sementara tidak tersedia ($e), mempertahankan profil lokal.',
+        );
+        return;
+      }
+
+      if (data == null) {
+        _lastSyncedUid = targetUid;
+        notifyListeners();
+        await _save();
+        return;
+      }
+
+      final remoteName = (data['name'] as String?)?.trim() ?? '';
+      final remoteEmail = (data['email'] as String?)?.trim() ?? '';
+      final authName = Firebase.apps.isNotEmpty
+          ? (FirebaseAuth.instance.currentUser?.displayName?.trim() ?? '')
+          : '';
+      if (remoteName.isNotEmpty && remoteName != 'Bunga Lestari') {
+        name = remoteName;
+      } else if (authName.isNotEmpty) {
+        name = authName;
+      }
+      if (remoteEmail.isNotEmpty && remoteEmail != 'bunga@healthylife.ai') {
+        email = remoteEmail;
+      } else if (fallbackEmail != null && fallbackEmail.isNotEmpty) {
+        email = fallbackEmail;
+      }
+
+      if (data.containsKey('avatarPreset') && data['avatarPreset'] is String) {
+        avatarPreset = data['avatarPreset'] as String;
+      }
+      final remotePhoto = (data['photoBase64'] as String?) ??
+          (data['avatarData'] as String?) ??
+          '';
+      if (remotePhoto.isNotEmpty) {
+        avatarData = remotePhoto;
+      }
+      age = (data['age'] as num?)?.toInt() ?? age;
+      gender = data['gender'] as String? ?? gender;
+      height = (data['height'] as num?)?.toDouble() ?? height;
+      weight = (data['weight'] as num?)?.toDouble() ?? weight;
+      targetWeight = (data['targetWeight'] as num?)?.toDouble() ?? targetWeight;
+      activityLevel = data['activityLevel'] as String? ?? activityLevel;
+      goalDuration = data['goalDuration'] as String? ?? goalDuration;
+
+      final rawGoals = data['healthGoals'] as List<dynamic>?;
+      if (rawGoals != null && rawGoals.isNotEmpty) {
+        healthGoals = rawGoals
+            .map((g) => HealthGoal.fromLabel(g as String))
+            .toSet()
+            .toList();
+      }
+
+      final remotePrefs = data['preferences'] as Map<String, dynamic>?;
+      if (remotePrefs != null) {
+        notifications = remotePrefs['notifications'] as bool? ?? notifications;
+        waterReminder = remotePrefs['waterReminder'] as bool? ?? waterReminder;
+        exerciseReminder =
+            remotePrefs['exerciseReminder'] as bool? ?? exerciseReminder;
+        sleepReminder = remotePrefs['sleepReminder'] as bool? ?? sleepReminder;
+        mealReminder = remotePrefs['mealReminder'] as bool? ?? mealReminder;
+        exerciseReminderHour =
+            (remotePrefs['exerciseReminderHour'] as num?)?.toInt() ??
+                exerciseReminderHour;
+        exerciseReminderMinute =
+            (remotePrefs['exerciseReminderMinute'] as num?)?.toInt() ??
+                exerciseReminderMinute;
+        isDarkMode = remotePrefs['darkMode'] as bool? ?? isDarkMode;
+        AppColors.isDark = isDarkMode;
+      }
+
+      final remoteSleep = data['sleepSchedule'] as Map<String, dynamic>?;
+      if (remoteSleep != null) {
+        bedtimeHour =
+            (remoteSleep['bedtimeHour'] as num?)?.toInt() ?? bedtimeHour;
+        bedtimeMinute =
+            (remoteSleep['bedtimeMinute'] as num?)?.toInt() ?? bedtimeMinute;
+        wakeHour = (remoteSleep['wakeHour'] as num?)?.toInt() ?? wakeHour;
+        wakeMinute =
+            (remoteSleep['wakeMinute'] as num?)?.toInt() ?? wakeMinute;
+      }
+
+      final remoteFavs = data['favoriteCatalog'] as List<dynamic>?;
+      if (remoteFavs != null) {
+        _favoriteCatalog
+          ..clear()
+          ..addAll(
+            remoteFavs
+                .whereType<Map<String, dynamic>>()
+                .map((m) => MealItem.fromJson(m).copyWith(isFavorite: true)),
+          );
+      }
+
+      final remoteLogs = await FirestoreHealthService.getAllDailyLogs(targetUid);
+      if (remoteLogs.isNotEmpty) {
+        for (final entry in remoteLogs.entries) {
+          _logs[entry.key] = entry.value;
+        }
+      }
+
+      _lastSyncedUid = targetUid;
+      debugPrint(
+        '[Profile] Sync dari Firestore selesai: name="$name", email="$email", logs=${_logs.length} hari, photoBase64=${avatarData.length} chars',
+      );
+    } finally {
+      _isSyncing = false;
+      notifyListeners();
+      if (remoteFetchSucceeded) {
+        await _save();
+      }
+    }
+  }
+
+  Future<void> resetProfileForLogout() async {
+    _lastSyncedUid = null;
+    name = '';
+    email = '';
+    avatarPreset = 'initials';
+    avatarData = '';
+    _logs.clear();
+    _favoriteCatalog.clear();
+    chatMessages
+      ..clear()
+      ..add(
+        'Hai! Aku VYRA. Ada yang ingin kamu tanyakan tentang pola hidup sehat hari ini?',
+      );
+    notifyListeners();
+  }
+
+  void _syncProfileToFirestore() {
+    FirestoreHealthService.syncHealthProfile(
+      name: name,
+      email: email,
+      avatarPreset: avatarPreset,
+      avatarData: avatarData,
+      age: age,
+      gender: gender,
+      height: height,
+      weight: weight,
+      targetWeight: targetWeight,
+      activityLevel: activityLevel,
+      healthGoals: healthGoals,
+      goalDuration: goalDuration,
+    ).catchError((e) {
+      debugPrint('Error sync profile ke cloud: $e');
+    });
+  }
+
+  void _syncDailyLogToFirestore(DateTime date) {
+    if (!Firebase.apps.isNotEmpty || FirebaseAuth.instance.currentUser == null) {
+      return;
+    }
+    final log = logForDate(date);
+    FirestoreHealthService.saveFullDailyLog(log).catchError((e) {
+      debugPrint('Error sync daily log: $e');
+    });
+  }
+
+  void _syncFavoritesToFirestore() {
+    if (!Firebase.apps.isNotEmpty || FirebaseAuth.instance.currentUser == null) {
+      return;
+    }
+    FirestoreHealthService.syncUserMeta(favoriteCatalog: _favoriteCatalog)
+        .catchError((e) => debugPrint('Error sync favorites: $e'));
+  }
+
+  void _syncPreferencesToFirestore() {
+    if (!Firebase.apps.isNotEmpty || FirebaseAuth.instance.currentUser == null) {
+      return;
+    }
+    FirestoreHealthService.syncUserMeta(
+      preferences: {
+        'notifications': notifications,
+        'waterReminder': waterReminder,
+        'exerciseReminder': exerciseReminder,
+        'sleepReminder': sleepReminder,
+        'mealReminder': mealReminder,
+        'exerciseReminderHour': exerciseReminderHour,
+        'exerciseReminderMinute': exerciseReminderMinute,
+        'darkMode': isDarkMode,
+      },
+    ).catchError((e) => debugPrint('Error sync preferences: $e'));
+  }
+
+  void _syncSleepScheduleToFirestore() {
+    if (!Firebase.apps.isNotEmpty || FirebaseAuth.instance.currentUser == null) {
+      return;
+    }
+    FirestoreHealthService.syncUserMeta(
+      sleepSchedule: {
+        'bedtimeHour': bedtimeHour,
+        'bedtimeMinute': bedtimeMinute,
+        'wakeHour': wakeHour,
+        'wakeMinute': wakeMinute,
+      },
+    ).catchError((e) => debugPrint('Error sync sleepSchedule: $e'));
+  }
+
   // --- Meal actions ---
   void addMeal(DateTime date, MealItem meal) {
     final log = logForDate(date);
@@ -613,6 +1053,10 @@ Future<void> _save() async {
       _favoriteCatalog.add(normalized);
     }
     _syncScheduleWithProgress(date);
+    _syncDailyLogToFirestore(date);
+    if (normalized.isFavorite) {
+      _syncFavoritesToFirestore();
+    }
     notifyListeners();
     _save();
   }
@@ -634,6 +1078,7 @@ Future<void> _save() async {
         .toList();
     _logs[log.dateKey] = log.copyWith(meals: updatedMeals);
     _syncScheduleWithProgress(date);
+    _syncDailyLogToFirestore(date);
     notifyListeners();
     _save();
   }
@@ -645,8 +1090,10 @@ Future<void> _save() async {
     _logs[log.dateKey] = log.copyWith(meals: updatedMeals);
     if (updated.isFavorite) {
       _upsertFavoriteCatalog(updated);
+      _syncFavoritesToFirestore();
     }
     _syncScheduleWithProgress(date);
+    _syncDailyLogToFirestore(date);
     notifyListeners();
     _save();
   }
@@ -656,6 +1103,7 @@ Future<void> _save() async {
     final remaining = log.meals.where((m) => m.id != mealId).toList();
     _logs[log.dateKey] = log.copyWith(meals: remaining);
     _syncScheduleWithProgress(date);
+    _syncDailyLogToFirestore(date);
     notifyListeners();
     _save();
   }
@@ -668,6 +1116,7 @@ Future<void> _save() async {
     }).toList();
     _logs[log.dateKey] = log.copyWith(meals: updatedMeals);
     _syncScheduleWithProgress(date);
+    _syncDailyLogToFirestore(date);
     notifyListeners();
     _save();
   }
@@ -701,6 +1150,8 @@ Future<void> _save() async {
       _logs[entry.key] = entry.value.copyWith(meals: updatedMeals);
     }
 
+    _syncDailyLogToFirestore(date);
+    _syncFavoritesToFirestore();
     notifyListeners();
     _save();
   }
@@ -717,6 +1168,7 @@ Future<void> _save() async {
       }).toList();
       _logs[entry.key] = entry.value.copyWith(meals: updatedMeals);
     }
+    _syncFavoritesToFirestore();
     notifyListeners();
     _save();
   }
@@ -744,6 +1196,7 @@ Future<void> _save() async {
       waterHistory: [...log.waterHistory, timeStr],
     );
     showNotification('Hidrasi!', 'Satu gelas air tercatat. Semangat!');
+    _syncDailyLogToFirestore(date);
     _syncScheduleWithProgress(date);
     notifyListeners();
     _save();
@@ -758,6 +1211,7 @@ Future<void> _save() async {
       waterGlasses: log.waterGlasses - 1,
       waterHistory: nextHistory,
     );
+    _syncDailyLogToFirestore(date);
     _syncScheduleWithProgress(date);
     notifyListeners();
     _save();
@@ -767,6 +1221,7 @@ Future<void> _save() async {
     final log = logForDate(date);
     final nextSteps = (log.steps + delta).clamp(0, 50000);
     _logs[log.dateKey] = log.copyWith(steps: nextSteps);
+    _syncDailyLogToFirestore(date);
     notifyListeners();
     _save();
   }
@@ -799,6 +1254,7 @@ Future<void> _save() async {
       completedWorkoutIds: ids,
       workoutHistory: [entry, ...log.workoutHistory],
     );
+    _syncDailyLogToFirestore(date);
     _syncScheduleWithProgress(date);
     notifyListeners();
     _save();
@@ -817,6 +1273,19 @@ Future<void> _save() async {
       return s;
     }).toList();
     _logs[log.dateKey] = log.copyWith(schedules: updated);
+    if (notifications) {
+      for (final s in updated) {
+        if (s.id == scheduleId) {
+          NotificationService.scheduleActivityReminder(
+            date: date,
+            dateKey: log.dateKey,
+            item: s,
+          );
+          break;
+        }
+      }
+    }
+    _syncDailyLogToFirestore(date);
     notifyListeners();
     _save();
   }
@@ -824,6 +1293,14 @@ Future<void> _save() async {
   void addScheduleItem(DateTime date, ScheduleItem item) {
     final log = logForDate(date);
     _logs[log.dateKey] = log.copyWith(schedules: [...log.schedules, item]);
+    if (notifications) {
+      NotificationService.scheduleActivityReminder(
+        date: date,
+        dateKey: log.dateKey,
+        item: item,
+      );
+    }
+    _syncDailyLogToFirestore(date);
     notifyListeners();
     _save();
   }
@@ -833,19 +1310,37 @@ Future<void> _save() async {
     final next =
         log.schedules.map((s) => s.id == updated.id ? updated : s).toList();
     _logs[log.dateKey] = log.copyWith(schedules: next);
+    if (notifications) {
+      NotificationService.scheduleActivityReminder(
+        date: date,
+        dateKey: log.dateKey,
+        item: updated,
+      );
+    }
+    _syncDailyLogToFirestore(date);
     notifyListeners();
     _save();
   }
 
   void toggleScheduleReminder(DateTime date, String scheduleId) {
     final log = logForDate(date);
+    ScheduleItem? toggledItem;
     final next = log.schedules.map((s) {
       if (s.id == scheduleId) {
-        return s.copyWith(reminderEnabled: !s.reminderEnabled);
+        toggledItem = s.copyWith(reminderEnabled: !s.reminderEnabled);
+        return toggledItem!;
       }
       return s;
     }).toList();
     _logs[log.dateKey] = log.copyWith(schedules: next);
+    if (toggledItem != null && notifications) {
+      NotificationService.scheduleActivityReminder(
+        date: date,
+        dateKey: log.dateKey,
+        item: toggledItem!,
+      );
+    }
+    _syncDailyLogToFirestore(date);
     notifyListeners();
     _save();
   }
@@ -855,6 +1350,8 @@ Future<void> _save() async {
     _logs[log.dateKey] = log.copyWith(
       schedules: log.schedules.where((s) => s.id != scheduleId).toList(),
     );
+    NotificationService.cancelActivityReminder(log.dateKey, scheduleId);
+    _syncDailyLogToFirestore(date);
     notifyListeners();
     _save();
   }
@@ -906,6 +1403,9 @@ Future<void> _save() async {
     final log = logForDate(today);
     _logs[log.dateKey] = log.copyWith(sleepHours: hours);
     _syncScheduleWithProgress(today);
+    _syncDailyLogToFirestore(today);
+    _syncSleepScheduleToFirestore();
+    _syncScheduledNotifications();
     notifyListeners();
     _save();
   }
@@ -915,11 +1415,33 @@ Future<void> _save() async {
     bool? waterReminder,
     bool? exerciseReminder,
     bool? sleepReminder,
+    bool? mealReminder,
+    int? exerciseReminderHour,
+    int? exerciseReminderMinute,
   }) {
+    final enablingAny = (notifications == true && !this.notifications) ||
+        (waterReminder == true && !this.waterReminder) ||
+        (exerciseReminder == true && !this.exerciseReminder) ||
+        (sleepReminder == true && !this.sleepReminder) ||
+        (mealReminder == true && !this.mealReminder);
+
     this.notifications = notifications ?? this.notifications;
     this.waterReminder = waterReminder ?? this.waterReminder;
     this.exerciseReminder = exerciseReminder ?? this.exerciseReminder;
     this.sleepReminder = sleepReminder ?? this.sleepReminder;
+    this.mealReminder = mealReminder ?? this.mealReminder;
+    this.exerciseReminderHour =
+        exerciseReminderHour ?? this.exerciseReminderHour;
+    this.exerciseReminderMinute =
+        exerciseReminderMinute ?? this.exerciseReminderMinute;
+
+    if (enablingAny) {
+      NotificationService.requestPermissions()
+          .then((_) => _syncScheduledNotifications());
+    } else {
+      _syncScheduledNotifications();
+    }
+    _syncPreferencesToFirestore();
     notifyListeners();
     _save();
   }
@@ -927,21 +1449,33 @@ Future<void> _save() async {
   Future<void> addChatMessage(String userMessage) async {
     chatMessages.add(userMessage);
     notifyListeners();
-
-    // AI simulation or external API call integration
-    String aiReply = await _fetchAiReplyFromApi(userMessage);
+    final aiReply = await _fetchAiReplyFromApi(userMessage);
     chatMessages.add(aiReply);
     notifyListeners();
     _save();
+
+    if (Firebase.apps.isNotEmpty && FirebaseAuth.instance.currentUser != null) {
+      FirestoreHealthService.saveChatMessage(role: 'user', message: userMessage)
+          .catchError((_) {});
+      FirestoreHealthService.saveChatMessage(
+              role: 'assistant', message: aiReply)
+          .catchError((_) {});
+    }
   }
 
   Future<String> _fetchAiReplyFromApi(String message) async {
-    try {
-      // Endpoint fallback to smart local rules if no network/key
-      return _buildAiReply(message);
-    } catch (_) {
-      return _buildAiReply(message);
+    final reply = await AiChatService.tryGetAiResponse(
+      message,
+      userName: name.trim().isEmpty ? 'Sahabat' : name.trim(),
+      healthGoal: healthGoalsSummary,
+      dailyCalorieTarget: dailyCalorieTarget,
+      dailyWaterTarget: dailyWaterTarget,
+      dailyExerciseTarget: dailyExerciseTarget,
+    );
+    if (reply != null && reply.isNotEmpty) {
+      return reply;
     }
+    return _buildAiReply(message);
   }
 
   void clearChat() {
@@ -957,30 +1491,47 @@ Future<void> _save() async {
   String _buildAiReply(String message) {
     final text = message.toLowerCase();
     final log = todayLog;
-    final firstName = name.split(' ').first;
+    final firstName =
+        name.trim().isEmpty ? 'Sahabat' : name.trim().split(' ').first;
 
     if (text.contains('makan') ||
         text.contains('kalori') ||
-        text.contains('menu')) {
-      return 'Hai $firstName, untuk target "$healthGoalsSummary", kebutuhan kalorimu sekitar '
+        text.contains('menu') ||
+        text.contains('sarapan') ||
+        text.contains('siang') ||
+        text.contains('malam')) {
+      final sisa = (dailyCalorieTarget - log.consumedCalories).clamp(0, 9999);
+      return 'Hai $firstName, untuk target "$healthGoalsSummary", kebutuhan kalorimu '
           '${AppDateUtils.formatNumber(dailyCalorieTarget)} kkal/hari. '
-          'Hari ini kamu sudah mengonsumsi ${AppDateUtils.formatNumber(log.consumedCalories)} kkal.';
+          'Hari ini kamu sudah mengonsumsi ${AppDateUtils.formatNumber(log.consumedCalories)} kkal '
+          '(sisa $sisa kkal). Kamu bisa cek rekomendasi menu seimbang di tab Meal Plan.';
     }
-    if (text.contains('air') || text.contains('minum')) {
-      return 'Hidrasi hari ini: ${log.waterGlasses}/$dailyWaterTarget gelas. '
+    if (text.contains('air') || text.contains('minum') || text.contains('hidrasi')) {
+      final sisaAir = (dailyWaterTarget - log.waterGlasses).clamp(0, 99);
+      return 'Hidrasi hari ini: ${log.waterGlasses}/$dailyWaterTarget gelas'
+          '${sisaAir > 0 ? ' (kurang $sisaAir gelas lagi)' : ' — target tercapai!'}. '
           'Minum secara berkala membantu metabolisme dan konsentrasi!';
     }
-    if (text.contains('olahraga') || text.contains('latihan')) {
-      return 'Target olahragamu hari ini $dailyExerciseTarget menit (tercapai ${log.exerciseMinutes} menit). '
-          'Kamu bisa pilih latihan sesuai kategori di tab Olahraga.';
+    if (text.contains('olahraga') ||
+        text.contains('latihan') ||
+        text.contains('langkah') ||
+        text.contains('jalan')) {
+      return 'Progres aktivitas hari ini: ${log.exerciseMinutes}/$dailyExerciseTarget menit olahraga '
+          'dan ${AppDateUtils.formatNumber(log.steps)}/${AppDateUtils.formatNumber(dailyStepsTarget)} langkah. '
+          'Pilih latihan di tab Olahraga yang sesuai dengan target "$healthGoalsSummary"!';
     }
-    if (text.contains('tidur')) {
+    if (text.contains('tidur') || text.contains('istirahat')) {
       return 'Jadwal tidurmu tercatat ${bedtimeHour.toString().padLeft(2, '0')}.${bedtimeMinute.toString().padLeft(2, '0')} '
           'hingga ${wakeHour.toString().padLeft(2, '0')}.${wakeMinute.toString().padLeft(2, '0')} '
           '(${log.sleepHours.toStringAsFixed(1)} jam). Usahakan konsisten setiap hari ya!';
     }
-    return 'Halo $firstName! Aku memantau progresmu untuk target "$healthGoalsSummary". '
-        'Tanyakan tentang menu makan, kalori, air minum, olahraga, atau tidur kapan saja.';
+    if (text.contains('bmi') || text.contains('berat')) {
+      return 'Berat badanmu saat ini ${weight.toStringAsFixed(1)} kg (target ${targetWeight.toStringAsFixed(1)} kg) '
+          'dengan BMI ${bmi.toStringAsFixed(1)} ($bmiCategory). Tetap konsisten dengan nutrisi dan aktivitas harianmu!';
+    }
+    return 'Halo $firstName! Hari ini progresmu: ${AppDateUtils.formatNumber(log.consumedCalories)}/$dailyCalorieTarget kkal, '
+        '${log.waterGlasses}/$dailyWaterTarget gelas air, dan ${log.exerciseMinutes}/$dailyExerciseTarget menit olahraga. '
+        'Tanyakan tentang menu makan, kalori, air minum, olahraga, BMI, atau tidur kapan saja!';
   }
 }
 

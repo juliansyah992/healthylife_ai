@@ -356,6 +356,8 @@ class WorkoutItem {
   final String imagePath;
   final List<HealthGoal> recommendedFor;
   final List<String> instructions;
+  final String? youtubeVideoId;
+  final String? youtubeChannelName;
 
   const WorkoutItem({
     required this.id,
@@ -368,6 +370,8 @@ class WorkoutItem {
     required this.imagePath,
     required this.recommendedFor,
     this.instructions = const [],
+    this.youtubeVideoId,
+    this.youtubeChannelName,
   });
 }
 

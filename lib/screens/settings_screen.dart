@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:ui';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import '../config/image_assets.dart';
@@ -32,12 +33,15 @@ class SettingsScreen extends StatelessWidget {
       try {
         final file = await picker.pickImage(
           source: source,
-          maxWidth: 600,
-          imageQuality: 82,
+          maxWidth: 320,
+          maxHeight: 320,
+          imageQuality: 75,
         );
         if (file == null) return;
         final bytes = await file.readAsBytes();
-        state.updateProfile(avatarData: base64Encode(bytes));
+        final encoded = base64Encode(bytes);
+        debugPrint('[Avatar] Kompresi selesai: ${encoded.length} chars');
+        state.updateProfile(avatarData: encoded);
         if (sheetCtx.mounted) Navigator.pop(sheetCtx);
         if (context.mounted) {
           showMessage(context, '✓ Foto profil berhasil diperbarui.');
@@ -625,15 +629,37 @@ class SettingsScreen extends StatelessWidget {
                   backgroundColor: AppColors.hydrationSoft,
                 ),
                 title: Text(
-                  'Pengingat Minum Air',
+                  'Alarm Pengingat Minum Air',
                   style: AppTextStyles.title,
                 ),
                 subtitle: Text(
-                  'Pemberitahuan rutin setiap 2 jam',
+                  'Alarm rutin setiap 2 jam (08.00–20.00)',
                   style: AppTextStyles.caption,
                 ),
-                onChanged: (v) =>
-                    state.setNotificationPrefs(waterReminder: v),
+                onChanged: state.notifications
+                    ? (v) => state.setNotificationPrefs(waterReminder: v)
+                    : null,
+              ),
+              const Divider(height: 1),
+              SwitchListTile(
+                value: state.mealReminder,
+                activeThumbColor: AppColors.primary,
+                secondary: AppIcon(
+                  icon: Icons.restaurant_rounded,
+                  color: AppColors.calorie,
+                  backgroundColor: AppColors.calorieSoft,
+                ),
+                title: Text(
+                  'Pengingat Makan Sehat',
+                  style: AppTextStyles.title,
+                ),
+                subtitle: Text(
+                  'Sarapan 07.30 • Siang 12.30 • Malam 18.30',
+                  style: AppTextStyles.caption,
+                ),
+                onChanged: state.notifications
+                    ? (v) => state.setNotificationPrefs(mealReminder: v)
+                    : null,
               ),
               const Divider(height: 1),
               SwitchListTile(
@@ -646,12 +672,33 @@ class SettingsScreen extends StatelessWidget {
                   'Pengingat Olahraga',
                   style: AppTextStyles.title,
                 ),
-                subtitle: Text(
-                  'Setiap hari pukul 17.00',
-                  style: AppTextStyles.caption,
+                subtitle: GestureDetector(
+                  onTap: !state.notifications
+                      ? null
+                      : () async {
+                          final picked = await showTimePicker(
+                            context: context,
+                            initialTime: TimeOfDay(
+                              hour: state.exerciseReminderHour,
+                              minute: state.exerciseReminderMinute,
+                            ),
+                          );
+                          if (picked != null) {
+                            state.setNotificationPrefs(
+                              exerciseReminder: true,
+                              exerciseReminderHour: picked.hour,
+                              exerciseReminderMinute: picked.minute,
+                            );
+                          }
+                        },
+                  child: Text(
+                    'Setiap hari pukul ${state.exerciseReminderHour.toString().padLeft(2, '0')}.${state.exerciseReminderMinute.toString().padLeft(2, '0')} (ketuk untuk ubah)',
+                    style: AppTextStyles.caption,
+                  ),
                 ),
-                onChanged: (v) =>
-                    state.setNotificationPrefs(exerciseReminder: v),
+                onChanged: state.notifications
+                    ? (v) => state.setNotificationPrefs(exerciseReminder: v)
+                    : null,
               ),
               const Divider(height: 1),
               SwitchListTile(
@@ -663,15 +710,40 @@ class SettingsScreen extends StatelessWidget {
                   backgroundColor: AppColors.sleepSoft,
                 ),
                 title: Text(
-                  'Pengingat Tidur',
+                  'Pengingat Tidur & Alarm Bangun',
                   style: AppTextStyles.title,
                 ),
                 subtitle: Text(
-                  'Pengingat waktu istirahat',
+                  'Tidur ${state.bedtimeHour.toString().padLeft(2, '0')}.${state.bedtimeMinute.toString().padLeft(2, '0')} • Bangun ${state.wakeHour.toString().padLeft(2, '0')}.${state.wakeMinute.toString().padLeft(2, '0')}',
                   style: AppTextStyles.caption,
                 ),
-                onChanged: (v) =>
-                    state.setNotificationPrefs(sleepReminder: v),
+                onChanged: state.notifications
+                    ? (v) => state.setNotificationPrefs(sleepReminder: v)
+                    : null,
+              ),
+              const Divider(height: 1),
+              ListTile(
+                leading: const AppIcon(
+                  icon: Icons.notifications_none_rounded,
+                ),
+                title: Text(
+                  'Tes Notifikasi',
+                  style: AppTextStyles.title,
+                ),
+                subtitle: Text(
+                  'Kirim notifikasi percobaan sekarang',
+                  style: AppTextStyles.caption,
+                ),
+                trailing: const Icon(Icons.send_rounded, size: 18),
+                onTap: () async {
+                  await state.sendTestNotification();
+                  if (!context.mounted || kIsWeb) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Notifikasi percobaan dikirim!'),
+                    ),
+                  );
+                },
               ),
             ],
           ),
@@ -778,6 +850,7 @@ class SettingsScreen extends StatelessWidget {
                   );
                   if (!confirmed || !context.mounted) return;
                   await AuthService.logout();
+                  await state.resetProfileForLogout();
                   if (!context.mounted) return;
                   Navigator.pushAndRemoveUntil(
                     context,
