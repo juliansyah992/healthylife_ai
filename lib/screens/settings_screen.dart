@@ -1,13 +1,14 @@
 import 'dart:convert';
 import 'dart:ui';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../config/image_assets.dart';
 import '../models/health_models.dart';
 import '../services/auth_service.dart';
 import '../services/health_recommendations.dart';
 import '../services/health_state.dart';
+import '../services/report_export_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/app_transitions.dart';
 import '../utils/date_utils.dart';
@@ -721,30 +722,6 @@ class SettingsScreen extends StatelessWidget {
                     ? (v) => state.setNotificationPrefs(sleepReminder: v)
                     : null,
               ),
-              const Divider(height: 1),
-              ListTile(
-                leading: const AppIcon(
-                  icon: Icons.notifications_none_rounded,
-                ),
-                title: Text(
-                  'Tes Notifikasi',
-                  style: AppTextStyles.title,
-                ),
-                subtitle: Text(
-                  'Kirim notifikasi percobaan sekarang',
-                  style: AppTextStyles.caption,
-                ),
-                trailing: const Icon(Icons.send_rounded, size: 18),
-                onTap: () async {
-                  await state.sendTestNotification();
-                  if (!context.mounted || kIsWeb) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Notifikasi percobaan dikirim!'),
-                    ),
-                  );
-                },
-              ),
             ],
           ),
         ),
@@ -772,30 +749,87 @@ class SettingsScreen extends StatelessWidget {
               ListTile(
                 leading: const AppIcon(icon: Icons.file_download_rounded),
                 title: Text(
-                  'Ekspor Data Kesehatan (JSON)',
+                  'Unduh Laporan Kesehatan',
                   style: AppTextStyles.title,
                 ),
                 subtitle: Text(
-                  'Salin laporan riwayat harian',
+                  'Download laporan CSV / JSON atau salin data',
                   style: AppTextStyles.caption,
                 ),
                 trailing: const Icon(Icons.chevron_right_rounded),
                 onTap: () {
                   final json = state.exportHealthDataJson();
+                  final csv = state.exportHealthReportCsv();
                   showDialog(
                     context: context,
                     builder: (ctx) => AlertDialog(
                       title: const Text('Laporan Kesehatan'),
-                      content: SingleChildScrollView(
-                        child: SelectableText(
-                          json,
-                          style: const TextStyle(fontSize: 12, fontFamily: 'monospace'),
+                      content: SizedBox(
+                        width: 480,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Pilih format unduhan di bawah atau salin pratinjau data:',
+                              style: AppTextStyles.caption,
+                            ),
+                            const SizedBox(height: 10),
+                            ConstrainedBox(
+                              constraints: const BoxConstraints(maxHeight: 240),
+                              child: SingleChildScrollView(
+                                child: SelectableText(
+                                  json,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontFamily: 'monospace',
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       actions: [
                         TextButton(
-                          onPressed: () => Navigator.pop(ctx),
-                          child: const Text('Tutup'),
+                          onPressed: () async {
+                            await Clipboard.setData(ClipboardData(text: json));
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Laporan disalin ke clipboard.'),
+                              ),
+                            );
+                          },
+                          child: const Text('Salin'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            final res =
+                                await ReportExportService.downloadCsv(csv);
+                            if (!ctx.mounted) return;
+                            Navigator.pop(ctx);
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(res.message)),
+                            );
+                          },
+                          icon: const Icon(Icons.table_chart_rounded, size: 18),
+                          label: const Text('Download CSV'),
+                        ),
+                        ElevatedButton.icon(
+                          onPressed: () async {
+                            final res =
+                                await ReportExportService.downloadJson(json);
+                            if (!ctx.mounted) return;
+                            Navigator.pop(ctx);
+                            if (!context.mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(res.message)),
+                            );
+                          },
+                          icon: const Icon(Icons.download_rounded, size: 18),
+                          label: const Text('Download JSON'),
                         ),
                       ],
                     ),

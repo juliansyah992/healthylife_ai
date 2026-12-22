@@ -138,15 +138,6 @@ class HealthState extends ChangeNotifier {
     await NotificationService.showNotification(title: title, body: body);
   }
 
-  Future<void> sendTestNotification() async {
-    await NotificationService.requestPermissions();
-    await NotificationService.showNotification(
-      id: 9999,
-      title: 'Tes Notifikasi VYRA',
-      body: 'Notifikasi dan alarm pengingatmu aktif dan siap berjalan!',
-    );
-  }
-
   void _syncScheduledNotifications() {
     NotificationService.syncAllReminders(
       notificationsEnabled: notifications,
@@ -631,7 +622,39 @@ Future<void> _save() async {
   }
 
   String exportHealthDataJson() {
-    return jsonEncode(exportHealthData());
+    return const JsonEncoder.withIndent('  ').convert(exportHealthData());
+  }
+
+  String _csvCell(Object? value) {
+    final text = (value ?? '').toString().replaceAll('"', '""');
+    return '"$text"';
+  }
+
+  String exportHealthReportCsv() {
+    final buf = StringBuffer();
+    buf.writeln('LAPORAN KESEHATAN VYRA');
+    buf.writeln('Nama,${_csvCell(name.isEmpty ? "Pengguna VYRA" : name)}');
+    buf.writeln('Email,${_csvCell(email)}');
+    buf.writeln('Usia,$age tahun');
+    buf.writeln('Gender,${_csvCell(gender)}');
+    buf.writeln('Tinggi,${height.toStringAsFixed(0)} cm');
+    buf.writeln('Berat,${weight.toStringAsFixed(1)} kg');
+    buf.writeln('Target Berat,${targetWeight.toStringAsFixed(1)} kg');
+    buf.writeln('BMI,${bmi.toStringAsFixed(1)} ($bmiCategory)');
+    buf.writeln('Target Harian,"Kalori $dailyCalorieTarget kkal | Air $dailyWaterTarget gelas | Olahraga $dailyExerciseTarget menit"');
+    buf.writeln();
+    buf.writeln('Tanggal,Kalori Masuk (kkal),Air Minum (gelas),Langkah Kaki,Olahraga (menit),Tidur (jam),Progres (%)');
+
+    final sortedKeys = _logs.keys.toList()..sort();
+    for (final key in sortedKeys) {
+      final log = _logs[key]!;
+      final progressPct =
+          (dailyProgress(DateTime.parse(log.dateKey)) * 100).round();
+      buf.writeln(
+        '${log.dateKey},${log.consumedCalories},${log.waterGlasses},${log.steps},${log.exerciseMinutes},${log.sleepHours.toStringAsFixed(1)},$progressPct',
+      );
+    }
+    return buf.toString();
   }
 
   bool _sameGoals(List<HealthGoal> a, List<HealthGoal> b) {
